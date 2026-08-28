@@ -149,9 +149,10 @@ const styles = StyleSheet.create({
   },
   phoneNumber: {
     fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   simPill: {
     paddingHorizontal: 6,

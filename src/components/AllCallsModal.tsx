@@ -173,7 +173,11 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
           </View>
 
           {/* Filter Category Chips */}
-          <View style={styles.filterRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterRow}
+            style={styles.filterScrollView}>
             {filterOptions.map((opt) => {
               const isActive = filter === opt.key;
               return (
@@ -197,7 +201,7 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
                 </TouchableOpacity>
               );
             })}
-          </View>
+          </ScrollView>
 
           {/* Grouped Call Feed */}
           {filteredEvents.length === 0 ? (
@@ -316,11 +320,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     padding: 0,
   },
+  filterScrollView: {
+    marginBottom: 12,
+    flexGrow: 0,
+  },
   filterRow: {
     flexDirection: 'row',
     gap: 6,
-    marginBottom: 14,
-    flexWrap: 'wrap',
+    paddingVertical: 2,
   },
   filterChip: {
     paddingHorizontal: 10,

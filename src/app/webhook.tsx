@@ -923,17 +923,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.06)',
+    gap: 12,
   },
   paramName: {
     fontFamily: BrandTheme.typography.monoFont,
     fontSize: 11,
     fontWeight: '700',
+    flexShrink: 0,
   },
   paramDesc: {
     fontSize: 10.5,
+    flex: 1,
+    textAlign: 'right',
   },
   monoInline: {
     fontFamily: BrandTheme.typography.monoFont,

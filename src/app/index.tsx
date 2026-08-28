@@ -223,7 +223,8 @@ export default function HomeScreen() {
                       ? theme.status.warning
                       : theme.textMuted,
                   },
-                ]}>
+                ]}
+                numberOfLines={1}>
                 {isMonitoringActive
                   ? 'Telemetry Active'
                   : isMonitoringEnabled
@@ -346,10 +347,11 @@ const styles = StyleSheet.create({
   brandGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
+    flexShrink: 1,
   },
   brandTitle: {
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: '900',
     letterSpacing: -0.8,
   },
@@ -357,10 +359,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4.5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: BrandTheme.radius.full,
     borderWidth: 1,
+    flexShrink: 1,
   },
   pulseDot: {
     width: 6,

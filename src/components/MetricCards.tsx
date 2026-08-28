@@ -22,7 +22,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ counts }) => {
         <View style={[styles.iconBubble, { backgroundColor: theme.surfaceSubdued }]}>
           <Feather name="send" size={13} color={theme.textSecondary} />
         </View>
-        <Text style={[styles.widgetVal, { color: theme.textPrimary }]}>
+        <Text style={[styles.widgetVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
           {counts.synced}
         </Text>
         <Text style={[styles.widgetSub, { color: theme.textMuted }]}>
@@ -35,7 +35,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ counts }) => {
         <View style={[styles.iconBubble, { backgroundColor: theme.surfaceSubdued }]}>
           <Feather name="activity" size={13} color={theme.textSecondary} />
         </View>
-        <Text style={[styles.widgetVal, { color: theme.textPrimary }]}>
+        <Text style={[styles.widgetVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
           {deliveryRate}%
         </Text>
         <Text style={[styles.widgetSub, { color: theme.textMuted }]}>
@@ -60,7 +60,9 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ counts }) => {
           style={[
             styles.widgetVal,
             { color: counts.pending > 0 ? theme.status.warning : theme.textPrimary },
-          ]}>
+          ]}
+          numberOfLines={1}
+          adjustsFontSizeToFit>
           {counts.pending}
         </Text>
         <Text style={[styles.widgetSub, { color: theme.textMuted }]}>

@@ -126,7 +126,9 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
             style={[
               styles.healthCapsuleText,
               { color: hasPerms ? theme.textSecondary : theme.status.warning },
-            ]}>
+            ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit>
             Call Sensors
           </Text>
         </TouchableOpacity>
@@ -144,14 +146,16 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
           ]}>
           <Feather
             name={hasWebhook ? 'check' : 'alert-circle'}
-            size={12}
+            size={11}
             color={hasWebhook ? theme.textSecondary : theme.status.warning}
           />
           <Text
             style={[
               styles.healthCapsuleText,
               { color: hasWebhook ? theme.textSecondary : theme.status.warning },
-            ]}>
+            ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit>
             Webhook Link
           </Text>
         </TouchableOpacity>
@@ -169,14 +173,16 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
           ]}>
           <Feather
             name={isBatteryOptimized ? 'check' : 'alert-triangle'}
-            size={12}
+            size={11}
             color={isBatteryOptimized ? theme.textSecondary : theme.status.warning}
           />
           <Text
             style={[
               styles.healthCapsuleText,
               { color: isBatteryOptimized ? theme.textSecondary : theme.status.warning },
-            ]}>
+            ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit>
             Background
           </Text>
         </TouchableOpacity>

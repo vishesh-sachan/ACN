@@ -68,13 +68,14 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
     eventId: event.eventId,
     eventType: event.eventType,
     direction: event.direction,
-    phoneNumber: event.phoneNumber,
     remotePhoneNumber: event.phoneNumber,
+    phoneNumber: event.phoneNumber,
     monitoredPhoneNumber: null,
+    simSlot: event.simSlot,
+    simCarrier: null,
+    simDisplayName: isSim2 ? 'SIM 2' : 'SIM 1',
     timestamp: event.timestamp,
     durationSeconds: event.durationSeconds,
-    simSlot: event.simSlot,
-    simDisplayName: isSim2 ? 'SIM 2' : 'SIM 1',
     source: event.source,
   };
 
@@ -92,12 +93,12 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
           onPress={(e) => e.stopPropagation()}>
           {/* Header */}
           <View style={[styles.sheetHeader, { borderBottomColor: theme.border }]}>
-            <View>
+            <View style={{ flex: 1, marginRight: 8 }}>
               <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
                 Event Inspector
               </Text>
-              <Text style={[styles.headerSubtitle, { color: theme.textMuted }]}>
-                {event.eventId.slice(0, 16)}...
+              <Text style={[styles.headerSubtitle, { color: theme.textMuted }]} numberOfLines={1}>
+                {event.eventId}
               </Text>
             </View>
 
@@ -111,7 +112,7 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
           <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollInner}>
             {/* Hero Number */}
             <View style={[styles.heroCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <Text style={[styles.heroNumber, { color: theme.textPrimary }]}>
+              <Text style={[styles.heroNumber, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
                 {event.phoneNumber}
               </Text>
               <View style={styles.heroMetaRow}>
@@ -142,14 +143,14 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
 
               <View style={[styles.propRow, { borderBottomColor: theme.borderSubtle }]}>
                 <Text style={[styles.propLabel, { color: theme.textSecondary }]}>Type</Text>
-                <Text style={[styles.propVal, { color: theme.textPrimary }]}>
+                <Text style={[styles.propVal, { color: theme.textPrimary }]} numberOfLines={1} ellipsizeMode="tail">
                   {event.eventType}
                 </Text>
               </View>
 
               <View style={[styles.propRow, { borderBottomColor: theme.borderSubtle }]}>
                 <Text style={[styles.propLabel, { color: theme.textSecondary }]}>Timestamp (UTC)</Text>
-                <Text style={[styles.propVal, styles.monoText, { color: theme.textPrimary }]} numberOfLines={1}>
+                <Text style={[styles.propVal, styles.monoText, { color: theme.textPrimary }]} numberOfLines={1} ellipsizeMode="middle">
                   {event.timestamp}
                 </Text>
               </View>
@@ -189,10 +190,12 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
                 </TouchableOpacity>
               </View>
 
-              <View style={[styles.codeBlock, { backgroundColor: theme.background, borderColor: theme.borderSubtle }]}>
-                <Text style={[styles.codeText, { color: theme.mint }]}>
-                  {JSON.stringify(payloadObj, null, 2)}
-                </Text>
+              <View style={[styles.codeBlock, { backgroundColor: '#0B0D13', borderColor: 'rgba(255,255,255,0.08)' }]}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={true}>
+                  <Text style={[styles.codeText, { color: '#E2E8F0' }]}>
+                    {JSON.stringify(payloadObj, null, 2)}
+                  </Text>
+                </ScrollView>
               </View>
             </View>
 
@@ -273,17 +276,21 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: BrandTheme.radius.md,
     borderWidth: 1,
+    paddingHorizontal: 10,
   },
   heroNumber: {
     fontFamily: BrandTheme.typography.monoFont,
     fontSize: 20,
     fontWeight: '800',
     marginBottom: 4,
+    textAlign: 'center',
   },
   heroMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
   },
   simTag: {
     paddingHorizontal: 6,
@@ -310,17 +317,21 @@ const styles = StyleSheet.create({
   },
   propRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 6,
+    justifyContent: 'space-between',
+    paddingVertical: 8,
     borderBottomWidth: 1,
+    gap: 10,
   },
   propLabel: {
     fontSize: 12,
+    flexShrink: 0,
   },
   propVal: {
     fontSize: 12,
     fontWeight: '600',
+    flex: 1,
+    textAlign: 'right',
   },
   monoText: {
     fontFamily: BrandTheme.typography.monoFont,

@@ -77,7 +77,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                 { backgroundColor: theme.surfaceSubdued, borderColor: theme.border },
               ]}
               onPress={onCancel}>
-              <Text style={[styles.cancelBtnText, { color: theme.textPrimary }]}>
+              <Text style={[styles.cancelBtnText, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
                 {cancelLabel}
               </Text>
             </TouchableOpacity>
@@ -100,7 +100,9 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                 style={[
                   styles.confirmBtnText,
                   { color: isDestructive ? '#FFFFFF' : theme.primaryForeground },
-                ]}>
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit>
                 {confirmLabel}
               </Text>
             </TouchableOpacity>
