@@ -192,13 +192,15 @@ export default function HomeScreen() {
             colors={[theme.mint]}
           />
         }>
-        {/* Minimalist Command Header: Large bold ACN + Floating Pill */}
+        {/* Dynamic Island Apple Header */}
         <View style={styles.header}>
           <View style={styles.brandGroup}>
             <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>ACN</Text>
+            
+            {/* Dynamic Island Capsule */}
             <View
               style={[
-                styles.floatingPill,
+                styles.islandCapsule,
                 {
                   backgroundColor: isMonitoringActive
                     ? theme.mintBg
@@ -226,7 +228,7 @@ export default function HomeScreen() {
               />
               <Text
                 style={[
-                  styles.floatingPillText,
+                  styles.islandText,
                   {
                     color: isMonitoringActive
                       ? theme.mint
@@ -236,7 +238,7 @@ export default function HomeScreen() {
                   },
                 ]}>
                 {isMonitoringActive
-                  ? '24/7 Shield Active'
+                  ? 'Active • 24/7 Shield'
                   : isMonitoringEnabled
                   ? 'Setup Incomplete'
                   : 'Shield Paused'}
@@ -267,7 +269,7 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* 1. Readiness Command Hero */}
+        {/* 1. Live Activity Status Capsule Hero */}
         <SystemReadinessHero
           isEnabled={isMonitoringEnabled}
           isActive={isMonitoringActive}
@@ -281,7 +283,7 @@ export default function HomeScreen() {
           }}
         />
 
-        {/* 2. Clean 3-Part Glanceable Metric Strip */}
+        {/* 2. 3 Floating Capsule Widgets */}
         <MetricCards counts={syncCounts} missedCount={missedCount} />
 
         {/* 3. Grouped Call Activity Stream (Top 5 + View All) */}
@@ -348,16 +350,16 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   brandTitle: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: '900',
     letterSpacing: -0.8,
   },
-  floatingPill: {
+  islandCapsule: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    gap: 5.5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: BrandTheme.radius.full,
     borderWidth: 1,
   },
@@ -366,10 +368,10 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: BrandTheme.radius.full,
   },
-  floatingPillText: {
-    fontSize: 10.5,
+  islandText: {
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 0.2,
+    letterSpacing: 0.1,
   },
   headerActions: {
     flexDirection: 'row',
@@ -379,7 +381,7 @@ const styles = StyleSheet.create({
   iconBtn: {
     width: 32,
     height: 32,
-    borderRadius: BrandTheme.radius.md,
+    borderRadius: BrandTheme.radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -388,9 +390,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 6.5,
-    borderRadius: BrandTheme.radius.md,
+    borderRadius: BrandTheme.radius.full,
     borderWidth: 1,
   },
   setupBtnText: {

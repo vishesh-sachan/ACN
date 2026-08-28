@@ -40,19 +40,19 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
 
   return (
     <TouchableOpacity
-      activeOpacity={0.65}
+      activeOpacity={0.7}
       onPress={() => onPress?.(event)}
       style={[
-        styles.rowContainer,
+        styles.cardContainer,
         {
           backgroundColor: theme.surface,
-          borderColor: theme.borderSubtle,
+          borderColor: theme.border,
         },
       ]}>
-      {/* Left: Direction Icon Circle */}
+      {/* Left: Rounded Avatar Bubble */}
       <View
         style={[
-          styles.iconCircle,
+          styles.avatarBubble,
           {
             backgroundColor: isMissed
               ? theme.status.dangerBg
@@ -61,18 +61,16 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
               : theme.mintBg,
           },
         ]}>
-        {isMissed ? (
-          <Feather name="arrow-down-left" size={13} color={theme.status.danger} />
-        ) : isOutbound ? (
-          <Feather name="arrow-up-right" size={13} color={theme.textSecondary} />
-        ) : (
-          <Feather name="arrow-down-left" size={13} color={theme.mint} />
-        )}
+        <Feather
+          name={isMissed ? 'phone-missed' : isOutbound ? 'phone-outgoing' : 'phone-incoming'}
+          size={14}
+          color={isMissed ? theme.status.danger : isOutbound ? theme.textSecondary : theme.mint}
+        />
       </View>
 
-      {/* Middle: Phone Number & Duration */}
-      <View style={styles.contentColumn}>
-        <View style={styles.topMetaRow}>
+      {/* Middle: Contact Number & Duration */}
+      <View style={styles.detailsColumn}>
+        <View style={styles.numberRow}>
           <Text style={[styles.phoneNumber, { color: theme.textPrimary }]}>
             {event.phoneNumber}
           </Text>
@@ -93,7 +91,7 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
           </View>
         </View>
 
-        <View style={styles.bottomMetaRow}>
+        <View style={styles.subtitleRow}>
           <Text
             style={[
               styles.durationText,
@@ -108,8 +106,8 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
         </View>
       </View>
 
-      {/* Right: Delivery Status Indicator */}
-      <View style={styles.rightColumn}>
+      {/* Right: Sync Status Icon */}
+      <View style={styles.statusBubble}>
         {event.syncStatus === 'SYNCED' ? (
           <Feather name="check" size={13} color={theme.mint} />
         ) : event.syncStatus === 'FAILED' ? (
@@ -123,27 +121,27 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
 };
 
 const styles = StyleSheet.create({
-  rowContainer: {
+  cardContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     borderRadius: BrandTheme.radius.md,
     borderWidth: 1,
-    marginBottom: 6,
+    marginBottom: 8,
   },
-  iconCircle: {
-    width: 28,
-    height: 28,
+  avatarBubble: {
+    width: 32,
+    height: 32,
     borderRadius: BrandTheme.radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 10,
+    marginRight: 11,
   },
-  contentColumn: {
+  detailsColumn: {
     flex: 1,
   },
-  topMetaRow: {
+  numberRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -151,35 +149,35 @@ const styles = StyleSheet.create({
   },
   phoneNumber: {
     fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   simPill: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: BrandTheme.radius.xs,
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: BrandTheme.radius.full,
   },
   simPillText: {
     fontSize: 9.5,
     fontWeight: '700',
   },
-  bottomMetaRow: {
+  subtitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
   },
   durationText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '600',
   },
   dotDivider: {
     fontSize: 10,
   },
   timeText: {
-    fontSize: 11,
+    fontSize: 11.5,
   },
-  rightColumn: {
+  statusBubble: {
     marginLeft: 8,
   },
 });

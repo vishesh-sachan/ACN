@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useAppTheme } from '@/context/ThemeContext';
 import { BrandTheme } from '@/constants/theme';
 import type { SyncCounts } from 'acn-call-monitor';
@@ -15,37 +16,54 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ counts }) => {
     counts.total === 0 ? 100 : Math.round((counts.synced / counts.total) * 100);
 
   return (
-    <View style={[styles.stripContainer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+    <View style={styles.widgetsRow}>
       {/* 1. Dispatched */}
-      <View style={[styles.segment, { borderRightColor: theme.borderSubtle }]}>
-        <Text style={[styles.metricValue, { color: theme.textPrimary }]}>
+      <View style={[styles.capsuleWidget, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <View style={[styles.iconBubble, { backgroundColor: theme.mintBg }]}>
+          <Feather name="send" size={13} color={theme.mint} />
+        </View>
+        <Text style={[styles.widgetVal, { color: theme.textPrimary }]}>
           {counts.synced}
         </Text>
-        <Text style={[styles.metricLabel, { color: theme.textMuted }]}>
+        <Text style={[styles.widgetSub, { color: theme.textMuted }]}>
           Dispatched
         </Text>
       </View>
 
       {/* 2. Delivery Rate */}
-      <View style={[styles.segment, { borderRightColor: theme.borderSubtle }]}>
-        <Text style={[styles.metricValue, { color: theme.mint }]}>
+      <View style={[styles.capsuleWidget, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <View style={[styles.iconBubble, { backgroundColor: theme.blueBg }]}>
+          <Feather name="activity" size={13} color={theme.blue} />
+        </View>
+        <Text style={[styles.widgetVal, { color: theme.mint }]}>
           {deliveryRate}%
         </Text>
-        <Text style={[styles.metricLabel, { color: theme.textMuted }]}>
+        <Text style={[styles.widgetSub, { color: theme.textMuted }]}>
           Delivery
         </Text>
       </View>
 
       {/* 3. In Queue */}
-      <View style={styles.segment}>
+      <View style={[styles.capsuleWidget, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <View
+          style={[
+            styles.iconBubble,
+            { backgroundColor: counts.pending > 0 ? theme.status.warningBg : theme.surfaceSubdued },
+          ]}>
+          <Feather
+            name="inbox"
+            size={13}
+            color={counts.pending > 0 ? theme.status.warning : theme.textMuted}
+          />
+        </View>
         <Text
           style={[
-            styles.metricValue,
+            styles.widgetVal,
             { color: counts.pending > 0 ? theme.status.warning : theme.textPrimary },
           ]}>
           {counts.pending}
         </Text>
-        <Text style={[styles.metricLabel, { color: theme.textMuted }]}>
+        <Text style={[styles.widgetSub, { color: theme.textMuted }]}>
           In Queue
         </Text>
       </View>
@@ -54,32 +72,38 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ counts }) => {
 };
 
 const styles = StyleSheet.create({
-  stripContainer: {
+  widgetsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: BrandTheme.radius.md,
-    borderWidth: 1,
-    paddingVertical: 12,
+    gap: 8,
     marginBottom: 16,
   },
-  segment: {
+  capsuleWidget: {
     flex: 1,
+    paddingVertical: 14,
+    paddingHorizontal: 10,
+    borderRadius: BrandTheme.radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRightWidth: 1,
-    paddingHorizontal: 8,
+    borderWidth: 1,
   },
-  metricValue: {
+  iconBubble: {
+    width: 28,
+    height: 28,
+    borderRadius: BrandTheme.radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  widgetVal: {
     fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '800',
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
-    marginBottom: 2,
+    marginBottom: 1,
   },
-  metricLabel: {
-    fontSize: 11,
+  widgetSub: {
+    fontSize: 10.5,
     fontWeight: '600',
-    letterSpacing: 0.2,
   },
 });
