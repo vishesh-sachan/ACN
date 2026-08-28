@@ -9,13 +9,71 @@
   </p>
 
   <p>
+    <a href="#why-acn">Why ACN?</a> •
+    <a href="#screenshots">Screenshots</a> •
     <a href="#features">Features</a> •
     <a href="#architecture">Architecture</a> •
     <a href="#webhook-protocol">Webhook Protocol</a> •
-    <a href="#quick-start">Quick Start</a> •
     <a href="#payload-schema">Payload Schema</a> •
+    <a href="#server-examples">Server Examples</a> •
+    <a href="#quick-start">Quick Start</a> •
+    <a href="#codebase-structure">Codebase Structure</a> •
     <a href="#privacy--security">Privacy & Security</a>
   </p>
+</div>
+
+---
+
+## Why ACN?
+
+Most businesses and developers do not need a bulky, expensive IVR system or a complex cloud PBX setup just to automate follow-up workflows. Many telephony providers charge heavy recurring fees for "after-call notification" add-ons that do one simple thing: tell your server that a call just occurred on a phone.
+
+We asked a simple question: **Why pay for a full IVR system when all you need is a reliable webhook trigger whenever a call hits your phone?**
+
+**ACN (After Call Notify)** eliminates the middleman. It turns any standard Android device into a reliable, real-time webhook trigger. The second a call concludes—whether it was answered, missed, or rejected—ACN immediately captures the event and streams rich call metadata to your backend, CRM, or automation platforms (WhatsApp follow-ups, automated SMS, Zapier, Make, n8n).
+
+* Zero virtual numbers or SIP trunks needed.
+* Zero cloud PBX lock-in.
+* Zero monthly IVR subscription bills.
+* Works directly with your physical SIM cards.
+
+---
+
+## Screenshots
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="33%">
+        <img src="./assets/screenshots/home.png" alt="Live Telemetry Dashboard" width="100%" />
+        <br />
+        <sub><b>Live Telemetry Feed</b></sub>
+      </td>
+      <td align="center" width="33%">
+        <img src="./assets/screenshots/webhook-setup.png" alt="Webhook Handshake Verification" width="100%" />
+        <br />
+        <sub><b>Webhook Verification</b></sub>
+      </td>
+      <td align="center" width="33%">
+        <img src="./assets/screenshots/webhook-doc.png" alt="Developer Guide & In-App Documentation" width="100%" />
+        <br />
+        <sub><b>Developer Guide & Code</b></sub>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" width="33%">
+        <img src="./assets/screenshots/settings.png" alt="Hardware & SIM Preferences" width="100%" />
+        <br />
+        <sub><b>SIM & Hardware Controls</b></sub>
+      </td>
+      <td align="center" width="33%">
+        <img src="./assets/screenshots/permissions-wizard.png" alt="Guided Setup Wizard" width="100%" />
+        <br />
+        <sub><b>Guided Setup Wizard</b></sub>
+      </td>
+      <td align="center" width="33%"></td>
+    </tr>
+  </table>
 </div>
 
 ---
@@ -67,7 +125,7 @@ flowchart TD
 
 ---
 
-## Webhook Protocol Specification
+## Webhook Protocol
 
 ACN uses a two-phase webhook lifecycle:
 
@@ -100,8 +158,11 @@ X-ACN-Event-ID: 18f4a7c8-e320-41da-a750-f8ec0034a781
 Authorization: Bearer YOUR_SECRET_TOKEN
 ```
 
-#### JSON Payload Schema
+---
 
+## Payload Schema
+
+### Complete 11-Field JSON Payload
 ```json
 {
   "eventId": "18f4a7c8-e320-41da-a750-f8ec0034a781",
@@ -119,7 +180,7 @@ Authorization: Bearer YOUR_SECRET_TOKEN
 }
 ```
 
-#### Field Reference Table
+### Field Reference Table
 
 | Field | Type | Description |
 | :--- | :--- | :--- |
@@ -138,7 +199,7 @@ Authorization: Bearer YOUR_SECRET_TOKEN
 
 ---
 
-## Server Implementation Examples
+## Server Examples
 
 <details>
 <summary><b>Node.js (Express)</b></summary>
@@ -257,7 +318,7 @@ Route::post('/webhook/calls', function (Request $request) {
 
 ---
 
-## Getting Started & Local Development
+## Quick Start
 
 ### Prerequisites
 * **Node.js**: v18.0.0 or higher
@@ -294,7 +355,7 @@ eas build --platform android --profile production
 
 ---
 
-## Codebase Directory Structure
+## Codebase Structure
 
 ```
 acn/
