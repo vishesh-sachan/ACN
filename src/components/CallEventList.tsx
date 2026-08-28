@@ -9,14 +9,17 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useAppTheme } from '@/context/ThemeContext';
 import { BrandTheme } from '@/constants/theme';
 import { CallEventItem } from './CallEventItem';
 import { CallEventDetailModal } from './CallEventDetailModal';
+import type { SimSelection } from './SimSelector';
 import type { CallEventRecord } from 'acn-call-monitor';
 
 interface CallEventListProps {
   events: CallEventRecord[];
   isLoading: boolean;
+  selectedSim?: SimSelection;
   onRefresh: () => void;
   onClearHistory: () => void;
   onResendEvent?: (event: CallEventRecord) => Promise<boolean>;
@@ -27,16 +30,22 @@ type FilterCategory = 'ALL' | 'INCOMING' | 'MISSED' | 'OUTGOING' | 'PENDING';
 export const CallEventList: React.FC<CallEventListProps> = ({
   events,
   isLoading,
+  selectedSim = 'ALL',
   onRefresh,
   onClearHistory,
   onResendEvent,
 }) => {
+  const { theme } = useAppTheme();
   const [filter, setFilter] = useState<FilterCategory>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEvent, setSelectedEvent] = useState<CallEventRecord | null>(null);
 
   const filteredEvents = events.filter((ev) => {
-    // 1. Search Query Filter
+    // 1. SIM Filter
+    if (selectedSim === 'SIM_1' && ev.simSlot === 1) return false;
+    if (selectedSim === 'SIM_2' && ev.simSlot !== 1) return false;
+
+    // 2. Search Query Filter
     if (searchQuery.trim().length > 0) {
       const q = searchQuery.trim().toLowerCase();
       const matchPhone = ev.phoneNumber.toLowerCase().includes(q);
@@ -44,7 +53,7 @@ export const CallEventList: React.FC<CallEventListProps> = ({
       if (!matchPhone && !matchId) return false;
     }
 
-    // 2. Category Filter
+    // 3. Category Filter
     switch (filter) {
       case 'INCOMING':
         return ev.direction === 'inbound' && ev.eventType.includes('answered');
@@ -73,27 +82,31 @@ export const CallEventList: React.FC<CallEventListProps> = ({
       {/* Header Row */}
       <View style={styles.header}>
         <View style={styles.titleRow}>
-          <Text style={styles.headerTitle}>RECENT CALL ACTIVITY</Text>
-          <View style={styles.countBadge}>
-            <Text style={styles.countBadgeText}>{filteredEvents.length}</Text>
+          <Text style={[styles.headerTitle, { color: theme.textMuted }]}>RECENT CALL ACTIVITY</Text>
+          <View style={[styles.countBadge, { backgroundColor: theme.surfaceSubdued, borderColor: theme.border }]}>
+            <Text style={[styles.countBadgeText, { color: theme.textSecondary }]}>
+              {filteredEvents.length}
+            </Text>
           </View>
         </View>
 
         {events.length > 0 && (
-          <TouchableOpacity style={styles.clearBtn} onPress={onClearHistory}>
-            <Feather name="trash-2" size={11} color={BrandTheme.colors.status.danger} />
-            <Text style={styles.clearText}>Clear</Text>
+          <TouchableOpacity
+            style={[styles.clearBtn, { backgroundColor: theme.status.dangerBg }]}
+            onPress={onClearHistory}>
+            <Feather name="trash-2" size={11} color={theme.status.danger} />
+            <Text style={[styles.clearText, { color: theme.status.danger }]}>Clear</Text>
           </TouchableOpacity>
         )}
       </View>
 
       {/* Search Input Bar */}
-      <View style={styles.searchBar}>
-        <Feather name="search" size={13} color={BrandTheme.colors.textMuted} />
+      <View style={[styles.searchBar, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <Feather name="search" size={13} color={theme.textMuted} />
         <TextInput
-          style={styles.searchInput}
+          style={[styles.searchInput, { color: theme.textPrimary }]}
           placeholder="Search by phone number or ID..."
-          placeholderTextColor={BrandTheme.colors.textMuted}
+          placeholderTextColor={theme.textMuted}
           value={searchQuery}
           onChangeText={setSearchQuery}
           autoCapitalize="none"
@@ -101,7 +114,7 @@ export const CallEventList: React.FC<CallEventListProps> = ({
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Feather name="x" size={13} color={BrandTheme.colors.textMuted} />
+            <Feather name="x" size={13} color={theme.textMuted} />
           </TouchableOpacity>
         )}
       </View>
@@ -113,12 +126,18 @@ export const CallEventList: React.FC<CallEventListProps> = ({
           return (
             <TouchableOpacity
               key={opt.key}
-              style={[styles.filterChip, isActive && styles.filterChipActive]}
+              style={[
+                styles.filterChip,
+                {
+                  backgroundColor: isActive ? theme.surfaceActive : theme.surface,
+                  borderColor: isActive ? theme.borderStrong : theme.border,
+                },
+              ]}
               onPress={() => setFilter(opt.key)}>
               <Text
                 style={[
                   styles.filterChipText,
-                  isActive && styles.filterChipTextActive,
+                  { color: isActive ? theme.textPrimary : theme.textMuted },
                 ]}>
                 {opt.label}
               </Text>
@@ -129,14 +148,14 @@ export const CallEventList: React.FC<CallEventListProps> = ({
 
       {/* Events List / Empty State */}
       {filteredEvents.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <View style={styles.emptyIconCircle}>
-            <Feather name="phone-call" size={22} color={BrandTheme.colors.textMuted} />
+        <View style={[styles.emptyContainer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View style={[styles.emptyIconCircle, { backgroundColor: theme.surfaceSubdued, borderColor: theme.borderSubtle }]}>
+            <Feather name="phone-call" size={20} color={theme.textMuted} />
           </View>
-          <Text style={styles.emptyTitle}>
+          <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
             {searchQuery.length > 0 ? 'No matching call events' : 'No recorded calls yet'}
           </Text>
-          <Text style={styles.emptySubtitle}>
+          <Text style={[styles.emptySubtitle, { color: theme.textMuted }]}>
             {searchQuery.length > 0
               ? 'Try adjusting your search keywords or filter category.'
               : 'As SIM calls occur on this Android device, ACN will capture numbers, classify outcomes, and synchronize with your webhook.'}
@@ -156,8 +175,8 @@ export const CallEventList: React.FC<CallEventListProps> = ({
             <RefreshControl
               refreshing={isLoading}
               onRefresh={onRefresh}
-              tintColor={BrandTheme.colors.primary}
-              colors={[BrandTheme.colors.primary]}
+              tintColor={theme.primary}
+              colors={[theme.primary]}
             />
           }
           scrollEnabled={false}
@@ -191,23 +210,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerTitle: {
-    fontSize: 10.5,
+    fontSize: 10,
     fontWeight: '700',
-    color: BrandTheme.colors.textMuted,
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
   countBadge: {
-    backgroundColor: BrandTheme.colors.surfaceSubdued,
     paddingHorizontal: 6,
     paddingVertical: 1.5,
     borderRadius: BrandTheme.radius.full,
     borderWidth: 1,
-    borderColor: BrandTheme.colors.border,
   },
   countBadgeText: {
     fontSize: 9.5,
     fontWeight: '700',
-    color: BrandTheme.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   clearBtn: {
@@ -217,28 +232,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: BrandTheme.radius.sm,
-    backgroundColor: BrandTheme.colors.status.dangerBg,
   },
   clearText: {
     fontSize: 11,
-    color: BrandTheme.colors.status.danger,
     fontWeight: '600',
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: BrandTheme.colors.surface,
     borderRadius: BrandTheme.radius.md,
     paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingVertical: 8,
     borderWidth: 1,
-    borderColor: BrandTheme.colors.border,
     marginBottom: 10,
   },
   searchInput: {
     flex: 1,
-    color: BrandTheme.colors.textPrimary,
     fontSize: 13,
     padding: 0,
   },
@@ -250,52 +260,36 @@ const styles = StyleSheet.create({
   },
   filterChip: {
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 4.5,
     borderRadius: BrandTheme.radius.sm,
-    backgroundColor: BrandTheme.colors.surface,
     borderWidth: 1,
-    borderColor: BrandTheme.colors.border,
-  },
-  filterChipActive: {
-    backgroundColor: BrandTheme.colors.surfaceActive,
-    borderColor: BrandTheme.colors.borderStrong,
   },
   filterChipText: {
     fontSize: 11,
     fontWeight: '600',
-    color: BrandTheme.colors.textMuted,
-  },
-  filterChipTextActive: {
-    color: BrandTheme.colors.textPrimary,
   },
   emptyContainer: {
-    backgroundColor: BrandTheme.colors.surface,
     borderRadius: BrandTheme.radius.lg,
-    padding: 32,
+    padding: 28,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: BrandTheme.colors.border,
   },
   emptyIconCircle: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     borderRadius: BrandTheme.radius.full,
-    backgroundColor: BrandTheme.colors.surfaceSubdued,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
     borderWidth: 1,
-    borderColor: BrandTheme.colors.borderSubtle,
   },
   emptyTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: BrandTheme.colors.textPrimary,
     marginBottom: 4,
   },
   emptySubtitle: {
     fontSize: 12,
-    color: BrandTheme.colors.textMuted,
     textAlign: 'center',
     lineHeight: 17,
     maxWidth: 280,

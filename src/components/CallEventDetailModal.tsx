@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useAppTheme } from '@/context/ThemeContext';
 import { BrandTheme } from '@/constants/theme';
 import type { CallEventRecord } from 'acn-call-monitor';
 
@@ -25,40 +26,43 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
   onClose,
   onResend,
 }) => {
+  const { theme } = useAppTheme();
   const [isResending, setIsResending] = useState(false);
   const [resendStatus, setResendStatus] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   if (!event) return null;
 
+  const isSim2 = event.simSlot === 1;
+
   const getEventBadge = () => {
     switch (event.eventType) {
       case 'incoming_answered':
-        return { label: 'Incoming Answered', color: BrandTheme.colors.status.success, bg: BrandTheme.colors.status.successBg };
+        return { label: 'Incoming Answered', color: theme.status.success, bg: theme.status.successBg };
       case 'incoming_missed':
-        return { label: 'Missed Call', color: BrandTheme.colors.status.warning, bg: BrandTheme.colors.status.warningBg };
+        return { label: 'Missed Call', color: theme.status.warning, bg: theme.status.warningBg };
       case 'incoming_rejected':
-        return { label: 'Rejected Call', color: BrandTheme.colors.status.danger, bg: BrandTheme.colors.status.dangerBg };
+        return { label: 'Rejected Call', color: theme.status.danger, bg: theme.status.dangerBg };
       case 'outgoing_answered':
-        return { label: 'Outgoing Answered', color: BrandTheme.colors.status.info, bg: BrandTheme.colors.status.infoBg };
+        return { label: 'Outgoing Answered', color: theme.status.info, bg: theme.status.infoBg };
       case 'outgoing_cancelled':
-        return { label: 'Outgoing Cancelled', color: BrandTheme.colors.textMuted, bg: BrandTheme.colors.surfaceSubdued };
+        return { label: 'Outgoing Cancelled', color: theme.textMuted, bg: theme.surfaceSubdued };
       default:
-        return { label: event.eventType.replace(/_/g, ' ').toUpperCase(), color: BrandTheme.colors.textSecondary, bg: BrandTheme.colors.surfaceSubdued };
+        return { label: event.eventType.replace(/_/g, ' ').toUpperCase(), color: theme.textSecondary, bg: theme.surfaceSubdued };
     }
   };
 
   const getSyncBadge = () => {
     switch (event.syncStatus) {
       case 'SYNCED':
-        return { label: 'SYNCED', color: BrandTheme.colors.status.success, bg: BrandTheme.colors.status.successBg };
+        return { label: 'DELIVERED', color: theme.status.success, bg: theme.status.successBg };
       case 'SYNCING':
-        return { label: 'SYNCING...', color: BrandTheme.colors.status.info, bg: BrandTheme.colors.status.infoBg };
+        return { label: 'DISPATCHING...', color: theme.status.info, bg: theme.status.infoBg };
       case 'FAILED':
-        return { label: 'FAILED', color: BrandTheme.colors.status.danger, bg: BrandTheme.colors.status.dangerBg };
+        return { label: 'DELIVERY FAILED', color: theme.status.danger, bg: theme.status.dangerBg };
       case 'PENDING':
       default:
-        return { label: 'PENDING QUEUE', color: BrandTheme.colors.status.warning, bg: BrandTheme.colors.status.warningBg };
+        return { label: 'PENDING SYNC', color: theme.status.warning, bg: theme.status.warningBg };
     }
   };
 
@@ -97,9 +101,16 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={styles.sheetContainer}>
+        <View
+          style={[
+            styles.sheetContainer,
+            {
+              backgroundColor: theme.backgroundSubtle,
+              borderColor: theme.borderStrong,
+            },
+          ]}>
           {/* Sheet Header */}
-          <View style={styles.sheetHeader}>
+          <View style={[styles.sheetHeader, { borderBottomColor: theme.border }]}>
             <View style={styles.headerLeft}>
               <View style={[styles.badge, { backgroundColor: badge.bg }]}>
                 <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
@@ -109,66 +120,140 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
               </View>
             </View>
 
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-              <Feather name="x" size={18} color={BrandTheme.colors.textSecondary} />
+            <TouchableOpacity
+              style={[styles.closeBtn, { backgroundColor: theme.surfaceSubdued }]}
+              onPress={onClose}>
+              <Feather name="x" size={16} color={theme.textSecondary} />
             </TouchableOpacity>
           </View>
 
           <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollInner}>
             {/* Phone Number Hero */}
             <View style={styles.heroSection}>
-              <Text style={styles.heroNumber}>{event.phoneNumber}</Text>
+              <Text style={[styles.heroNumber, { color: theme.textPrimary }]}>{event.phoneNumber}</Text>
               <View style={styles.metaRow}>
-                <View style={styles.simPill}>
-                  <Text style={styles.simPillText}>
-                    {event.simSlot === 1 ? 'SIM 2' : 'SIM 1'}
+                <View
+                  style={[
+                    styles.simPill,
+                    {
+                      backgroundColor: isSim2 ? theme.sim.sim2Bg : theme.sim.sim1Bg,
+                      borderColor: isSim2 ? theme.sim.sim2Border : theme.sim.sim1Border,
+                    },
+                  ]}>
+                  <Text
+                    style={[
+                      styles.simPillText,
+                      { color: isSim2 ? theme.sim.sim2 : theme.sim.sim1 },
+                    ]}>
+                    {isSim2 ? 'SIM 2 (Work)' : 'SIM 1 (Primary)'}
                   </Text>
                 </View>
-                <Text style={styles.heroMetaText}>
+                <Text style={[styles.heroMetaText, { color: theme.textMuted }]}>
                   {event.direction.toUpperCase()} • {event.durationSeconds}s duration
                 </Text>
               </View>
             </View>
 
-            {/* Properties Table */}
-            <View style={styles.sectionCard}>
-              <Text style={styles.sectionTitle}>EVENT PROPERTIES</Text>
+            {/* Visual Call Lifecycle Timeline */}
+            <View style={[styles.sectionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>EVENT LIFECYCLE</Text>
               
-              <View style={styles.propertyRow}>
-                <Text style={styles.propertyLabel}>Event ID</Text>
-                <Text style={[styles.propertyValue, styles.monoValue]} numberOfLines={1}>
+              <View style={styles.timelineRow}>
+                <View style={styles.timelineStep}>
+                  <View style={[styles.timelineDot, { backgroundColor: theme.status.info }]} />
+                  <Text style={[styles.timelineStepTitle, { color: theme.textPrimary }]}>Detected</Text>
+                  <Text style={[styles.timelineStepTime, { color: theme.textMuted }]}>
+                    {new Date(event.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                  </Text>
+                </View>
+
+                <View style={[styles.timelineLine, { backgroundColor: theme.borderStrong }]} />
+
+                <View style={styles.timelineStep}>
+                  <View
+                    style={[
+                      styles.timelineDot,
+                      {
+                        backgroundColor:
+                          event.eventType === 'incoming_missed' || event.eventType === 'incoming_rejected'
+                            ? theme.status.warning
+                            : theme.status.success,
+                      },
+                    ]}
+                  />
+                  <Text style={[styles.timelineStepTitle, { color: theme.textPrimary }]}>
+                    {event.durationSeconds > 0 ? 'Answered' : 'Missed'}
+                  </Text>
+                  <Text style={[styles.timelineStepTime, { color: theme.textMuted }]}>
+                    {event.durationSeconds}s duration
+                  </Text>
+                </View>
+
+                <View style={[styles.timelineLine, { backgroundColor: theme.borderStrong }]} />
+
+                <View style={styles.timelineStep}>
+                  <View
+                    style={[
+                      styles.timelineDot,
+                      {
+                        backgroundColor:
+                          event.syncStatus === 'SYNCED'
+                            ? theme.status.success
+                            : event.syncStatus === 'FAILED'
+                            ? theme.status.danger
+                            : theme.status.warning,
+                      },
+                    ]}
+                  />
+                  <Text style={[styles.timelineStepTitle, { color: theme.textPrimary }]}>
+                    {event.syncStatus === 'SYNCED' ? 'Delivered' : 'Queued'}
+                  </Text>
+                  <Text style={[styles.timelineStepTime, { color: theme.textMuted }]}>
+                    {event.syncStatus === 'SYNCED' ? 'Webhook OK' : `Try #${event.retryCount}`}
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            {/* Properties Table */}
+            <View style={[styles.sectionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>CALL DETAILS</Text>
+              
+              <View style={[styles.propertyRow, { borderBottomColor: theme.borderSubtle }]}>
+                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>Event ID</Text>
+                <Text style={[styles.propertyValue, styles.monoValue, { color: theme.textPrimary }]} numberOfLines={1}>
                   {event.eventId}
                 </Text>
               </View>
 
-              <View style={styles.propertyRow}>
-                <Text style={styles.propertyLabel}>Event Type</Text>
-                <Text style={styles.propertyValue}>{event.eventType}</Text>
+              <View style={[styles.propertyRow, { borderBottomColor: theme.borderSubtle }]}>
+                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>Outcome</Text>
+                <Text style={[styles.propertyValue, { color: theme.textPrimary }]}>{event.eventType}</Text>
               </View>
 
-              <View style={styles.propertyRow}>
-                <Text style={styles.propertyLabel}>Timestamp (ISO)</Text>
-                <Text style={[styles.propertyValue, styles.monoValue]} numberOfLines={1}>
+              <View style={[styles.propertyRow, { borderBottomColor: theme.borderSubtle }]}>
+                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>Timestamp (ISO)</Text>
+                <Text style={[styles.propertyValue, styles.monoValue, { color: theme.textPrimary }]} numberOfLines={1}>
                   {event.timestamp}
                 </Text>
               </View>
 
-              <View style={styles.propertyRow}>
-                <Text style={styles.propertyLabel}>Local Created At</Text>
-                <Text style={styles.propertyValue}>
+              <View style={[styles.propertyRow, { borderBottomColor: theme.borderSubtle }]}>
+                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>Recorded At</Text>
+                <Text style={[styles.propertyValue, { color: theme.textPrimary }]}>
                   {new Date(event.createdAt).toLocaleString()}
                 </Text>
               </View>
 
-              <View style={styles.propertyRow}>
-                <Text style={styles.propertyLabel}>Retry Attempts</Text>
-                <Text style={styles.propertyValue}>{event.retryCount}</Text>
+              <View style={[styles.propertyRow, { borderBottomColor: theme.borderSubtle }]}>
+                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>Sync Attempts</Text>
+                <Text style={[styles.propertyValue, { color: theme.textPrimary }]}>{event.retryCount}</Text>
               </View>
 
               {event.errorMessage && (
                 <View style={[styles.propertyRow, styles.errorRow]}>
-                  <Text style={[styles.propertyLabel, { color: BrandTheme.colors.status.danger }]}>Last Error</Text>
-                  <Text style={[styles.propertyValue, { color: BrandTheme.colors.status.danger }]} numberOfLines={2}>
+                  <Text style={[styles.propertyLabel, { color: theme.status.danger }]}>Last Error</Text>
+                  <Text style={[styles.propertyValue, { color: theme.status.danger }]} numberOfLines={2}>
                     {event.errorMessage}
                   </Text>
                 </View>
@@ -176,23 +261,25 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
             </View>
 
             {/* JSON Payload Viewer */}
-            <View style={styles.sectionCard}>
+            <View style={[styles.sectionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
               <View style={styles.codeHeader}>
-                <Text style={styles.sectionTitle}>WEBHOOK JSON PAYLOAD</Text>
-                <TouchableOpacity style={styles.copyBtn} onPress={handleCopyPayload}>
+                <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>WEBHOOK JSON PAYLOAD</Text>
+                <TouchableOpacity
+                  style={[styles.copyBtn, { backgroundColor: theme.surfaceSubdued }]}
+                  onPress={handleCopyPayload}>
                   <Feather
                     name={copied ? 'check' : 'copy'}
-                    size={12}
-                    color={copied ? BrandTheme.colors.status.success : BrandTheme.colors.textSecondary}
+                    size={11}
+                    color={copied ? theme.status.success : theme.textSecondary}
                   />
-                  <Text style={[styles.copyBtnText, copied && { color: BrandTheme.colors.status.success }]}>
-                    {copied ? 'Copied' : 'Copy'}
+                  <Text style={[styles.copyBtnText, { color: copied ? theme.status.success : theme.textSecondary }]}>
+                    {copied ? 'Copied' : 'Copy JSON'}
                   </Text>
                 </TouchableOpacity>
               </View>
 
-              <View style={styles.codeBlock}>
-                <Text style={styles.codeText}>
+              <View style={[styles.codeBlock, { backgroundColor: theme.background, borderColor: theme.borderSubtle }]}>
+                <Text style={[styles.codeText, { color: theme.status.info }]}>
                   {JSON.stringify(payloadObj, null, 2)}
                 </Text>
               </View>
@@ -200,23 +287,25 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
 
             {/* Status Feedback */}
             {resendStatus && (
-              <View style={styles.statusBanner}>
-                <Text style={styles.statusBannerText}>{resendStatus}</Text>
+              <View style={[styles.statusBanner, { backgroundColor: theme.status.infoBg, borderColor: theme.status.infoBorder }]}>
+                <Text style={[styles.statusBannerText, { color: theme.status.info }]}>{resendStatus}</Text>
               </View>
             )}
 
             {/* Actions */}
             {onResend && (
               <TouchableOpacity
-                style={[styles.actionBtn, isResending && styles.actionBtnDisabled]}
+                style={[styles.actionBtn, { backgroundColor: theme.primary }, isResending && styles.actionBtnDisabled]}
                 onPress={handleResend}
                 disabled={isResending}>
                 {isResending ? (
-                  <ActivityIndicator size="small" color={BrandTheme.colors.primaryForeground} />
+                  <ActivityIndicator size="small" color={theme.primaryForeground} />
                 ) : (
                   <>
-                    <Feather name="send" size={14} color={BrandTheme.colors.primaryForeground} />
-                    <Text style={styles.actionBtnText}>Re-dispatch to Webhook</Text>
+                    <Feather name="send" size={13} color={theme.primaryForeground} />
+                    <Text style={[styles.actionBtnText, { color: theme.primaryForeground }]}>
+                      Re-dispatch to Webhook
+                    </Text>
                   </>
                 )}
               </TouchableOpacity>
@@ -235,23 +324,20 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheetContainer: {
-    backgroundColor: BrandTheme.colors.backgroundSubtle,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderWidth: 1,
-    borderColor: BrandTheme.colors.borderStrong,
-    maxHeight: '85%',
+    maxHeight: '88%',
     paddingBottom: 24,
   },
   sheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 14,
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: BrandTheme.colors.border,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -264,15 +350,14 @@ const styles = StyleSheet.create({
     borderRadius: BrandTheme.radius.full,
   },
   badgeText: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 9.5,
+    fontWeight: '800',
     letterSpacing: 0.5,
   },
   closeBtn: {
-    width: 32,
-    height: 32,
+    width: 30,
+    height: 30,
     borderRadius: BrandTheme.radius.full,
-    backgroundColor: BrandTheme.colors.surfaceSubdued,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -280,20 +365,19 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   scrollInner: {
-    padding: 20,
-    gap: 16,
+    padding: 16,
+    gap: 12,
   },
   heroSection: {
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: 8,
   },
   heroNumber: {
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: '800',
-    color: BrandTheme.colors.textPrimary,
     letterSpacing: 0.5,
     fontVariant: ['tabular-nums'],
-    marginBottom: 6,
+    marginBottom: 5,
   },
   metaRow: {
     flexDirection: 'row',
@@ -301,44 +385,66 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   simPill: {
-    backgroundColor: BrandTheme.colors.surfaceActive,
-    paddingHorizontal: 8,
+    paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: BrandTheme.radius.sm,
     borderWidth: 1,
-    borderColor: BrandTheme.colors.border,
   },
   simPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: BrandTheme.colors.textSecondary,
-  },
-  heroMetaText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: BrandTheme.colors.textMuted,
-  },
-  sectionCard: {
-    backgroundColor: BrandTheme.colors.surface,
-    borderRadius: BrandTheme.radius.lg,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: BrandTheme.colors.border,
-  },
-  sectionTitle: {
     fontSize: 10,
     fontWeight: '700',
-    color: BrandTheme.colors.textMuted,
-    letterSpacing: 1,
-    marginBottom: 12,
+  },
+  heroMetaText: {
+    fontSize: 11.5,
+    fontWeight: '500',
+  },
+  sectionCard: {
+    borderRadius: BrandTheme.radius.md,
+    padding: 14,
+    borderWidth: 1,
+  },
+  sectionTitle: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    marginBottom: 10,
+  },
+  timelineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+  },
+  timelineStep: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  timelineDot: {
+    width: 8,
+    height: 8,
+    borderRadius: BrandTheme.radius.full,
+    marginBottom: 4,
+  },
+  timelineStepTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    marginBottom: 1,
+  },
+  timelineStepTime: {
+    fontSize: 9.5,
+    fontWeight: '500',
+  },
+  timelineLine: {
+    height: 1,
+    flex: 0.7,
+    marginBottom: 14,
   },
   propertyRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 7,
+    paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: BrandTheme.colors.borderSubtle,
   },
   errorRow: {
     borderBottomWidth: 0,
@@ -347,12 +453,10 @@ const styles = StyleSheet.create({
   propertyLabel: {
     fontSize: 12,
     fontWeight: '500',
-    color: BrandTheme.colors.textSecondary,
   },
   propertyValue: {
     fontSize: 12,
     fontWeight: '600',
-    color: BrandTheme.colors.textPrimary,
     maxWidth: '65%',
     textAlign: 'right',
   },
@@ -373,54 +477,44 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: BrandTheme.radius.sm,
-    backgroundColor: BrandTheme.colors.surfaceSubdued,
   },
   copyBtnText: {
     fontSize: 11,
     fontWeight: '600',
-    color: BrandTheme.colors.textSecondary,
   },
   codeBlock: {
-    backgroundColor: BrandTheme.colors.background,
-    borderRadius: BrandTheme.radius.md,
-    padding: 12,
+    borderRadius: BrandTheme.radius.sm,
+    padding: 10,
     borderWidth: 1,
-    borderColor: BrandTheme.colors.borderSubtle,
   },
   codeText: {
     fontFamily: BrandTheme.typography.monoFont,
     fontSize: 11,
-    color: '#93C5FD',
-    lineHeight: 18,
+    lineHeight: 17,
   },
   statusBanner: {
-    backgroundColor: BrandTheme.colors.status.infoBg,
     padding: 10,
     borderRadius: BrandTheme.radius.md,
     borderWidth: 1,
-    borderColor: BrandTheme.colors.status.infoBorder,
     alignItems: 'center',
   },
   statusBannerText: {
     fontSize: 12,
     fontWeight: '600',
-    color: BrandTheme.colors.status.info,
   },
   actionBtn: {
-    backgroundColor: BrandTheme.colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 13,
+    gap: 7,
+    paddingVertical: 12,
     borderRadius: BrandTheme.radius.md,
-    marginTop: 4,
+    marginTop: 2,
   },
   actionBtnDisabled: {
     opacity: 0.6,
   },
   actionBtnText: {
-    color: BrandTheme.colors.primaryForeground,
     fontWeight: '700',
     fontSize: 13,
   },

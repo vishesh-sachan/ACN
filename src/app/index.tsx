@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -11,13 +10,13 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppTheme } from '@/context/ThemeContext';
 import { BrandTheme } from '@/constants/theme';
 import { CallMonitorService } from '@/services/callMonitorService';
-import { StatusCard } from '@/components/StatusCard';
+import { SystemReadinessHero } from '@/components/SystemReadinessHero';
+import { SimSelector, type SimSelection } from '@/components/SimSelector';
 import { MetricCards } from '@/components/MetricCards';
-import { PermissionsCard } from '@/components/PermissionsCard';
-import { WebhookConfigCard } from '@/components/WebhookConfigCard';
-import { SyncQueueCard } from '@/components/SyncQueueCard';
 import { CallEventList } from '@/components/CallEventList';
 import { SetupWizardModal } from '@/components/SetupWizardModal';
 import type {
@@ -28,6 +27,9 @@ import type {
 } from 'acn-call-monitor';
 
 export default function HomeScreen() {
+  const insets = useSafeAreaInsets();
+  const { theme, isDark, toggleTheme } = useAppTheme();
+
   const [isMonitoringEnabled, setIsMonitoringEnabled] = useState(true);
   const [isMonitoringActive, setIsMonitoringActive] = useState(false);
   const [permissions, setPermissions] = useState<PermissionsStatus>({
@@ -49,6 +51,7 @@ export default function HomeScreen() {
     total: 0,
   });
   const [recentEvents, setRecentEvents] = useState<CallEventRecord[]>([]);
+  const [selectedSim, setSelectedSim] = useState<SimSelection>('ALL');
   const [isLoading, setIsLoading] = useState(false);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
 
@@ -60,7 +63,7 @@ export default function HomeScreen() {
         CallMonitorService.getPermissionsStatus(),
         CallMonitorService.getWebhookConfig(),
         CallMonitorService.getSyncStatus(),
-        CallMonitorService.getRecentEvents(50),
+        CallMonitorService.getRecentEvents(60),
         CallMonitorService.isBatteryOptimizationIgnored(),
       ]);
 
@@ -122,18 +125,6 @@ export default function HomeScreen() {
     return await CallMonitorService.testWebhook(url, token);
   };
 
-  const handleRetryFailed = async () => {
-    const count = await CallMonitorService.retryFailedEvents();
-    loadData();
-    return count;
-  };
-
-  const handleSendTestEvent = async () => {
-    const res = await CallMonitorService.sendTestEvent();
-    loadData();
-    return res;
-  };
-
   const handleResendSingleEvent = async (event: CallEventRecord) => {
     try {
       const db = await CallMonitorService.retryFailedEvents();
@@ -162,39 +153,47 @@ export default function HomeScreen() {
     );
   };
 
+  // Compute SIM counts for segmented selector
+  const sim1Count = recentEvents.filter((ev) => ev.simSlot !== 1).length;
+  const sim2Count = recentEvents.filter((ev) => ev.simSlot === 1).length;
   const missedCount = recentEvents.filter(
     (ev) => ev.eventType === 'incoming_missed' || ev.eventType === 'incoming_rejected'
   ).length;
 
+  const hasWebhook = Boolean(webhookConfig.webhookUrl && webhookConfig.webhookUrl.startsWith('https://'));
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={BrandTheme.colors.background} />
+    <View style={[styles.safeArea, { backgroundColor: theme.background, paddingTop: Math.max(insets.top, 12) }]}>
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={theme.background}
+      />
       <ScrollView
-        style={styles.container}
+        style={[styles.container, { backgroundColor: theme.background }]}
         contentContainerStyle={styles.contentContainer}
         refreshControl={
           <RefreshControl
             refreshing={isLoading}
             onRefresh={loadData}
-            tintColor={BrandTheme.colors.primary}
-            colors={[BrandTheme.colors.primary]}
+            tintColor={theme.primary}
+            colors={[theme.primary]}
           />
         }>
-        {/* Brandesk-Style Editorial Header */}
+        {/* Top Header: Brand + Theme Switcher + Setup Button */}
         <View style={styles.header}>
           <View>
             <View style={styles.brandRow}>
-              <Text style={styles.brandTitle}>ACN</Text>
+              <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>ACN</Text>
               <View
                 style={[
                   styles.statusPill,
                   {
                     backgroundColor: isMonitoringActive
-                      ? BrandTheme.colors.status.successBg
-                      : BrandTheme.colors.status.warningBg,
+                      ? theme.status.successBg
+                      : theme.status.warningBg,
                     borderColor: isMonitoringActive
-                      ? BrandTheme.colors.status.successBorder
-                      : BrandTheme.colors.status.warningBorder,
+                      ? theme.status.successBorder
+                      : theme.status.warningBorder,
                   },
                 ]}>
                 <View
@@ -202,8 +201,8 @@ export default function HomeScreen() {
                     styles.pulseDot,
                     {
                       backgroundColor: isMonitoringActive
-                        ? BrandTheme.colors.status.success
-                        : BrandTheme.colors.status.warning,
+                        ? theme.status.success
+                        : theme.status.warning,
                     },
                   ]}
                 />
@@ -212,60 +211,80 @@ export default function HomeScreen() {
                     styles.statusPillText,
                     {
                       color: isMonitoringActive
-                        ? BrandTheme.colors.status.success
-                        : BrandTheme.colors.status.warning,
+                        ? theme.status.success
+                        : theme.status.warning,
                     },
                   ]}>
                   {isMonitoringActive ? 'LIVE' : 'ATTENTION'}
                 </Text>
               </View>
             </View>
-            <Text style={styles.brandSubtitle}>Android Call Event Dispatcher</Text>
+            <Text style={[styles.brandSubtitle, { color: theme.textMuted }]}>
+              SIM Call Telemetry & Webhook Dispatcher
+            </Text>
           </View>
 
-          <TouchableOpacity
-            style={styles.setupBtn}
-            onPress={() => setShowSetupWizard(true)}>
-            <Feather name="sliders" size={13} color={BrandTheme.colors.textSecondary} />
-            <Text style={styles.setupBtnText}>Setup</Text>
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            {/* Theme Toggle Button */}
+            <TouchableOpacity
+              style={[styles.iconBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+              onPress={toggleTheme}>
+              <Feather
+                name={isDark ? 'sun' : 'moon'}
+                size={14}
+                color={theme.textSecondary}
+              />
+            </TouchableOpacity>
+
+            {/* Setup Wizard Button */}
+            <TouchableOpacity
+              style={[styles.setupBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+              onPress={() => setShowSetupWizard(true)}>
+              <Feather name="sliders" size={13} color={theme.textSecondary} />
+              <Text style={[styles.setupBtnText, { color: theme.textSecondary }]}>Setup</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
-        {/* 4-Grid KPI Metric Cards */}
-        <MetricCards counts={syncCounts} missedCount={missedCount} />
-
-        {/* Monitoring State Master Card */}
-        <StatusCard
+        {/* Concept B: Apple Health-Style System Readiness Hero */}
+        <SystemReadinessHero
           isEnabled={isMonitoringEnabled}
           isActive={isMonitoringActive}
-          onToggle={handleToggleMonitoring}
-          onOpenSetup={() => setShowSetupWizard(true)}
-        />
-
-        {/* Webhook Endpoint Card */}
-        <WebhookConfigCard
-          config={webhookConfig}
-          onSave={handleSaveWebhook}
-          onTest={handleTestWebhook}
-        />
-
-        {/* Android Telephony Permissions Card */}
-        <PermissionsCard
           permissions={permissions}
-          onRequestPermissions={handleRequestPermissions}
+          isBatteryOptimized={isBatteryOptimized}
+          hasWebhook={hasWebhook}
+          onToggleMonitoring={handleToggleMonitoring}
+          onOpenSetupWizard={() => setShowSetupWizard(true)}
+          onFixMissingItem={(item) => {
+            if (item === 'permissions') {
+              handleRequestPermissions();
+            } else if (item === 'battery') {
+              CallMonitorService.openBatteryOptimizationSettings();
+            } else {
+              setShowSetupWizard(true);
+            }
+          }}
         />
 
-        {/* SQLite Event Queue & Sync Card */}
-        <SyncQueueCard
-          counts={syncCounts}
-          onRetryFailed={handleRetryFailed}
-          onSendTestEvent={handleSendTestEvent}
+        {/* Concept A: Segmented SIM Selector */}
+        <SimSelector
+          selected={selectedSim}
+          onSelect={setSelectedSim}
+          counts={{
+            all: recentEvents.length,
+            sim1: sim1Count,
+            sim2: sim2Count,
+          }}
         />
 
-        {/* Recent Calls Feed */}
+        {/* 4-Grid KPI Metric Summary */}
+        <MetricCards counts={syncCounts} missedCount={missedCount} />
+
+        {/* Concept A: Linear-Style Call Event Stream */}
         <CallEventList
           events={recentEvents}
           isLoading={isLoading}
+          selectedSim={selectedSim}
           onRefresh={loadData}
           onClearHistory={handleClearHistory}
           onResendEvent={handleResendSingleEvent}
@@ -297,28 +316,26 @@ export default function HomeScreen() {
         }}
         onDismiss={() => setShowSetupWizard(false)}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: BrandTheme.colors.background,
   },
   container: {
     flex: 1,
-    backgroundColor: BrandTheme.colors.background,
   },
   contentContainer: {
-    padding: 16,
+    paddingHorizontal: 16,
     paddingBottom: 48,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
     marginTop: 4,
   },
   brandRow: {
@@ -327,50 +344,58 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   brandTitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '900',
-    color: BrandTheme.colors.textPrimary,
     letterSpacing: -0.5,
   },
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4.5,
     paddingHorizontal: 7,
-    paddingVertical: 2.5,
+    paddingVertical: 2,
     borderRadius: BrandTheme.radius.full,
     borderWidth: 1,
   },
   pulseDot: {
-    width: 6,
-    height: 6,
+    width: 5.5,
+    height: 5.5,
     borderRadius: BrandTheme.radius.full,
   },
   statusPillText: {
-    fontSize: 9.5,
+    fontSize: 9,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   brandSubtitle: {
-    fontSize: 11.5,
-    color: BrandTheme.colors.textMuted,
+    fontSize: 11,
     fontWeight: '500',
     marginTop: 1,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  iconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: BrandTheme.radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
   },
   setupBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: BrandTheme.colors.surface,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 6.5,
     borderRadius: BrandTheme.radius.md,
     borderWidth: 1,
-    borderColor: BrandTheme.colors.border,
   },
   setupBtnText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '600',
-    color: BrandTheme.colors.textSecondary,
   },
 });

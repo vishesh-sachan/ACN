@@ -1,12 +1,14 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { BrandTheme } from '@/constants/theme';
+import { useAppTheme } from '@/context/ThemeContext';
 
 export default function AppTabs() {
+  const { theme } = useAppTheme();
+
   return (
     <NativeTabs
-      backgroundColor={BrandTheme.colors.background}
-      indicatorColor={BrandTheme.colors.surfaceSubdued}
-      labelStyle={{ selected: { color: BrandTheme.colors.primary } }}>
+      backgroundColor={theme.background}
+      indicatorColor={theme.surfaceSubdued}
+      labelStyle={{ selected: { color: theme.textPrimary } }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Monitor</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
@@ -16,7 +18,7 @@ export default function AppTabs() {
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Diagnostics</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           src={require('@/assets/images/tabIcons/explore.png')}
           renderingMode="template"

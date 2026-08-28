@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useAppTheme } from '@/context/ThemeContext';
 import { BrandTheme } from '@/constants/theme';
 import type { CallEventRecord, CallEventType } from 'acn-call-monitor';
 
@@ -10,40 +11,42 @@ interface CallEventItemProps {
 }
 
 export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) => {
+  const { theme } = useAppTheme();
+
   const getEventBadge = (type: CallEventType) => {
     switch (type) {
       case 'incoming_answered':
-        return { label: 'ANSWERED', color: BrandTheme.colors.status.success, bg: BrandTheme.colors.status.successBg, icon: 'arrow-down-left' as const };
+        return { label: 'ANSWERED', color: theme.status.success, bg: theme.status.successBg, icon: 'arrow-down-left' as const };
       case 'incoming_missed':
-        return { label: 'MISSED', color: BrandTheme.colors.status.warning, bg: BrandTheme.colors.status.warningBg, icon: 'phone-missed' as const };
+        return { label: 'MISSED', color: theme.status.warning, bg: theme.status.warningBg, icon: 'phone-missed' as const };
       case 'incoming_rejected':
-        return { label: 'REJECTED', color: BrandTheme.colors.status.danger, bg: BrandTheme.colors.status.dangerBg, icon: 'phone-off' as const };
+        return { label: 'REJECTED', color: theme.status.danger, bg: theme.status.dangerBg, icon: 'phone-off' as const };
       case 'incoming_blocked':
-        return { label: 'BLOCKED', color: BrandTheme.colors.textMuted, bg: BrandTheme.colors.surfaceSubdued, icon: 'slash' as const };
+        return { label: 'BLOCKED', color: theme.textMuted, bg: theme.surfaceSubdued, icon: 'slash' as const };
       case 'outgoing_answered':
-        return { label: 'OUTGOING', color: BrandTheme.colors.status.info, bg: BrandTheme.colors.status.infoBg, icon: 'arrow-up-right' as const };
+        return { label: 'OUTGOING', color: theme.status.info, bg: theme.status.infoBg, icon: 'arrow-up-right' as const };
       case 'outgoing_cancelled':
-        return { label: 'CANCELLED', color: BrandTheme.colors.textMuted, bg: BrandTheme.colors.surfaceSubdued, icon: 'x' as const };
+        return { label: 'CANCELLED', color: theme.textMuted, bg: theme.surfaceSubdued, icon: 'x' as const };
       case 'outgoing_failed':
-        return { label: 'FAILED', color: BrandTheme.colors.status.danger, bg: BrandTheme.colors.status.dangerBg, icon: 'alert-triangle' as const };
+        return { label: 'FAILED', color: theme.status.danger, bg: theme.status.dangerBg, icon: 'alert-triangle' as const };
       case 'outgoing':
-        return { label: 'OUTGOING', color: BrandTheme.colors.status.info, bg: BrandTheme.colors.status.infoBg, icon: 'arrow-up-right' as const };
+        return { label: 'OUTGOING', color: theme.status.info, bg: theme.status.infoBg, icon: 'arrow-up-right' as const };
       default:
-        return { label: type.toUpperCase(), color: BrandTheme.colors.textSecondary, bg: BrandTheme.colors.surfaceSubdued, icon: 'phone' as const };
+        return { label: type.toUpperCase(), color: theme.textSecondary, bg: theme.surfaceSubdued, icon: 'phone' as const };
     }
   };
 
   const getSyncBadge = (status: string) => {
     switch (status) {
       case 'SYNCED':
-        return { label: 'SYNCED', color: BrandTheme.colors.status.success, bg: BrandTheme.colors.status.successBg };
+        return { label: 'SYNCED', color: theme.status.success, bg: theme.status.successBg };
       case 'SYNCING':
-        return { label: 'SYNCING...', color: BrandTheme.colors.status.info, bg: BrandTheme.colors.status.infoBg };
+        return { label: 'SYNCING...', color: theme.status.info, bg: theme.status.infoBg };
       case 'FAILED':
-        return { label: 'FAILED', color: BrandTheme.colors.status.danger, bg: BrandTheme.colors.status.dangerBg };
+        return { label: 'FAILED', color: theme.status.danger, bg: theme.status.dangerBg };
       case 'PENDING':
       default:
-        return { label: 'PENDING', color: BrandTheme.colors.status.warning, bg: BrandTheme.colors.status.warningBg };
+        return { label: 'PENDING', color: theme.status.warning, bg: theme.status.warningBg };
     }
   };
 
@@ -75,12 +78,13 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
 
   const badge = getEventBadge(event.eventType);
   const sync = getSyncBadge(event.syncStatus);
+  const isSim2 = event.simSlot === 1;
 
   return (
     <TouchableOpacity
       activeOpacity={0.7}
       onPress={() => onPress?.(event)}
-      style={styles.card}>
+      style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={styles.topRow}>
         <View style={styles.leftPills}>
           {/* Outcome Badge */}
@@ -89,10 +93,21 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
             <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
           </View>
 
-          {/* SIM slot pill */}
-          <View style={styles.simPill}>
-            <Text style={styles.simPillText}>
-              {event.simSlot === 1 ? 'SIM 2' : 'SIM 1'}
+          {/* SIM slot pill with distinct Cyan/Teal vs Violet colors */}
+          <View
+            style={[
+              styles.simPill,
+              {
+                backgroundColor: isSim2 ? theme.sim.sim2Bg : theme.sim.sim1Bg,
+                borderColor: isSim2 ? theme.sim.sim2Border : theme.sim.sim1Border,
+              },
+            ]}>
+            <Text
+              style={[
+                styles.simPillText,
+                { color: isSim2 ? theme.sim.sim2 : theme.sim.sim1 },
+              ]}>
+              {isSim2 ? 'SIM 2' : 'SIM 1'}
             </Text>
           </View>
         </View>
@@ -105,18 +120,22 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
 
       {/* Main Caller Number & Duration Row */}
       <View style={styles.mainRow}>
-        <Text style={styles.phoneNumber}>{event.phoneNumber}</Text>
-        <Text style={styles.durationText}>{formatDuration(event.durationSeconds)}</Text>
+        <Text style={[styles.phoneNumber, { color: theme.textPrimary }]}>{event.phoneNumber}</Text>
+        <Text style={[styles.durationText, { color: theme.textSecondary }]}>
+          {formatDuration(event.durationSeconds)}
+        </Text>
       </View>
 
       {/* Footer Timestamp & Meta */}
       <View style={styles.bottomRow}>
-        <Text style={styles.timeText}>{formatRelativeTime(event.timestamp)}</Text>
+        <Text style={[styles.timeText, { color: theme.textMuted }]}>
+          {formatRelativeTime(event.timestamp)}
+        </Text>
         <View style={styles.footerRight}>
-          <Text style={styles.exactTimeText}>
+          <Text style={[styles.exactTimeText, { color: theme.textMuted }]}>
             {new Date(event.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </Text>
-          <Feather name="chevron-right" size={14} color={BrandTheme.colors.textMuted} />
+          <Feather name="chevron-right" size={13} color={theme.textMuted} />
         </View>
       </View>
     </TouchableOpacity>
@@ -125,18 +144,16 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: BrandTheme.colors.surface,
-    borderRadius: BrandTheme.radius.lg,
-    padding: 14,
+    borderRadius: BrandTheme.radius.md,
+    padding: 13,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: BrandTheme.colors.border,
   },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 7,
   },
   leftPills: {
     flexDirection: 'row',
@@ -147,7 +164,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 7,
-    paddingVertical: 2.5,
+    paddingVertical: 2,
     borderRadius: BrandTheme.radius.full,
   },
   badgeText: {
@@ -159,14 +176,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: BrandTheme.radius.sm,
-    backgroundColor: BrandTheme.colors.surfaceSubdued,
     borderWidth: 1,
-    borderColor: BrandTheme.colors.borderSubtle,
   },
   simPillText: {
     fontSize: 9.5,
-    fontWeight: '700',
-    color: BrandTheme.colors.textSecondary,
+    fontWeight: '800',
+    letterSpacing: 0.4,
   },
   syncBadge: {
     paddingHorizontal: 6,
@@ -182,19 +197,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 5,
   },
   phoneNumber: {
     fontSize: 15,
     fontWeight: '700',
-    color: BrandTheme.colors.textPrimary,
     fontVariant: ['tabular-nums'],
     letterSpacing: 0.2,
   },
   durationText: {
     fontSize: 12,
     fontWeight: '600',
-    color: BrandTheme.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   bottomRow: {
@@ -204,7 +217,6 @@ const styles = StyleSheet.create({
   },
   timeText: {
     fontSize: 11,
-    color: BrandTheme.colors.textMuted,
     fontWeight: '500',
   },
   footerRight: {
@@ -214,7 +226,6 @@ const styles = StyleSheet.create({
   },
   exactTimeText: {
     fontSize: 11,
-    color: BrandTheme.colors.textMuted,
     fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
