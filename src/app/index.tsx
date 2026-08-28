@@ -4,13 +4,17 @@ import {
   RefreshControl,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { BrandTheme } from '@/constants/theme';
 import { CallMonitorService } from '@/services/callMonitorService';
 import { StatusCard } from '@/components/StatusCard';
+import { MetricCards } from '@/components/MetricCards';
 import { PermissionsCard } from '@/components/PermissionsCard';
 import { WebhookConfigCard } from '@/components/WebhookConfigCard';
 import { SyncQueueCard } from '@/components/SyncQueueCard';
@@ -67,11 +71,6 @@ export default function HomeScreen() {
       setSyncCounts(counts);
       setRecentEvents(events);
       setIsBatteryOptimized(batteryIgnored);
-
-      // If permissions are not granted, suggest opening setup wizard
-      if (!perms.readPhoneState || !perms.readCallLog) {
-        // Will show banner on status card
-      }
     } catch (e) {
       console.warn('Error loading ACN status:', e);
     } finally {
@@ -135,14 +134,24 @@ export default function HomeScreen() {
     return res;
   };
 
+  const handleResendSingleEvent = async (event: CallEventRecord) => {
+    try {
+      const db = await CallMonitorService.retryFailedEvents();
+      loadData();
+      return db >= 0;
+    } catch {
+      return false;
+    }
+  };
+
   const handleClearHistory = () => {
     Alert.alert(
-      'Clear Call History',
-      'Are you sure you want to clear all local recorded call events? This cannot be undone.',
+      'Clear Recorded Call Events',
+      'Are you sure you want to erase all call events stored in the local SQLite database? This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Clear',
+          text: 'Clear All',
           style: 'destructive',
           onPress: async () => {
             await CallMonitorService.clearEventHistory();
@@ -153,8 +162,13 @@ export default function HomeScreen() {
     );
   };
 
+  const missedCount = recentEvents.filter(
+    (ev) => ev.eventType === 'incoming_missed' || ev.eventType === 'incoming_rejected'
+  ).length;
+
   return (
     <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="light-content" backgroundColor={BrandTheme.colors.background} />
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.contentContainer}
@@ -162,24 +176,65 @@ export default function HomeScreen() {
           <RefreshControl
             refreshing={isLoading}
             onRefresh={loadData}
-            tintColor="#38BDF8"
-            colors={['#38BDF8']}
+            tintColor={BrandTheme.colors.primary}
+            colors={[BrandTheme.colors.primary]}
           />
         }>
-        {/* App Title Header */}
+        {/* Brandesk-Style Editorial Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.brandTitle}>ACN</Text>
+            <View style={styles.brandRow}>
+              <Text style={styles.brandTitle}>ACN</Text>
+              <View
+                style={[
+                  styles.statusPill,
+                  {
+                    backgroundColor: isMonitoringActive
+                      ? BrandTheme.colors.status.successBg
+                      : BrandTheme.colors.status.warningBg,
+                    borderColor: isMonitoringActive
+                      ? BrandTheme.colors.status.successBorder
+                      : BrandTheme.colors.status.warningBorder,
+                  },
+                ]}>
+                <View
+                  style={[
+                    styles.pulseDot,
+                    {
+                      backgroundColor: isMonitoringActive
+                        ? BrandTheme.colors.status.success
+                        : BrandTheme.colors.status.warning,
+                    },
+                  ]}
+                />
+                <Text
+                  style={[
+                    styles.statusPillText,
+                    {
+                      color: isMonitoringActive
+                        ? BrandTheme.colors.status.success
+                        : BrandTheme.colors.status.warning,
+                    },
+                  ]}>
+                  {isMonitoringActive ? 'LIVE' : 'ATTENTION'}
+                </Text>
+              </View>
+            </View>
             <Text style={styles.brandSubtitle}>Android Call Event Dispatcher</Text>
           </View>
+
           <TouchableOpacity
-            style={styles.setupIconBtn}
+            style={styles.setupBtn}
             onPress={() => setShowSetupWizard(true)}>
-            <Text style={styles.setupIconText}>⚙️ Setup</Text>
+            <Feather name="sliders" size={13} color={BrandTheme.colors.textSecondary} />
+            <Text style={styles.setupBtnText}>Setup</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Monitoring State Card */}
+        {/* 4-Grid KPI Metric Cards */}
+        <MetricCards counts={syncCounts} missedCount={missedCount} />
+
+        {/* Monitoring State Master Card */}
         <StatusCard
           isEnabled={isMonitoringEnabled}
           isActive={isMonitoringActive}
@@ -187,20 +242,20 @@ export default function HomeScreen() {
           onOpenSetup={() => setShowSetupWizard(true)}
         />
 
-        {/* Android Permissions Card */}
-        <PermissionsCard
-          permissions={permissions}
-          onRequestPermissions={handleRequestPermissions}
-        />
-
-        {/* Webhook Configuration Card */}
+        {/* Webhook Endpoint Card */}
         <WebhookConfigCard
           config={webhookConfig}
           onSave={handleSaveWebhook}
           onTest={handleTestWebhook}
         />
 
-        {/* Local SQLite Event Queue & Sync Card */}
+        {/* Android Telephony Permissions Card */}
+        <PermissionsCard
+          permissions={permissions}
+          onRequestPermissions={handleRequestPermissions}
+        />
+
+        {/* SQLite Event Queue & Sync Card */}
         <SyncQueueCard
           counts={syncCounts}
           onRetryFailed={handleRetryFailed}
@@ -213,10 +268,11 @@ export default function HomeScreen() {
           isLoading={isLoading}
           onRefresh={loadData}
           onClearHistory={handleClearHistory}
+          onResendEvent={handleResendSingleEvent}
         />
       </ScrollView>
 
-      {/* Interactive Setup Wizard Modal */}
+      {/* Guided Setup Wizard Modal */}
       <SetupWizardModal
         visible={showSetupWizard}
         permissions={permissions}
@@ -224,12 +280,13 @@ export default function HomeScreen() {
         initialWebhookUrl={webhookConfig.webhookUrl}
         initialAuthToken={webhookConfig.authToken}
         onRequestPermissions={async () => {
-          const res = await CallMonitorService.requestAllPermissions();
+          await CallMonitorService.requestAllPermissions();
+          const perms = await CallMonitorService.getPermissionsStatus();
           loadData();
-          return res;
+          return perms;
         }}
         onOpenBatterySettings={async () => {
-          return await CallMonitorService.openBatteryOptimizationSettings();
+          await CallMonitorService.openBatteryOptimizationSettings();
         }}
         onSaveWebhook={handleSaveWebhook}
         onTestWebhook={handleTestWebhook}
@@ -247,45 +304,73 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#020617',
+    backgroundColor: BrandTheme.colors.background,
   },
   container: {
     flex: 1,
-    backgroundColor: '#020617',
+    backgroundColor: BrandTheme.colors.background,
   },
   contentContainer: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: 48,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 18,
-    marginTop: 6,
+    marginBottom: 16,
+    marginTop: 4,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   brandTitle: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: '900',
-    color: '#F8FAFC',
-    letterSpacing: 1,
+    color: BrandTheme.colors.textPrimary,
+    letterSpacing: -0.5,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: BrandTheme.radius.full,
+    borderWidth: 1,
+  },
+  pulseDot: {
+    width: 6,
+    height: 6,
+    borderRadius: BrandTheme.radius.full,
+  },
+  statusPillText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   brandSubtitle: {
-    fontSize: 12,
-    color: '#64748B',
-    fontWeight: '600',
+    fontSize: 11.5,
+    color: BrandTheme.colors.textMuted,
+    fontWeight: '500',
+    marginTop: 1,
   },
-  setupIconBtn: {
-    backgroundColor: '#1E293B',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
+  setupBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: BrandTheme.colors.surface,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: BrandTheme.radius.md,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: BrandTheme.colors.border,
   },
-  setupIconText: {
+  setupBtnText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#94A3B8',
+    fontWeight: '600',
+    color: BrandTheme.colors.textSecondary,
   },
 });

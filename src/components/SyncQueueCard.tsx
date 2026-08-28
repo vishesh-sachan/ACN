@@ -6,6 +6,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { BrandTheme } from '@/constants/theme';
 import type { SyncCounts } from 'acn-call-monitor';
 
 interface SyncQueueCardProps {
@@ -29,7 +31,7 @@ export const SyncQueueCard: React.FC<SyncQueueCardProps> = ({
     setActionFeedback(null);
     try {
       const resetCount = await onRetryFailed();
-      setActionFeedback(`Retrying ${resetCount} event(s)...`);
+      setActionFeedback(`✓ Re-queued ${resetCount} event(s) for background sync`);
       setTimeout(() => setActionFeedback(null), 3000);
     } finally {
       setIsRetrying(false);
@@ -41,7 +43,7 @@ export const SyncQueueCard: React.FC<SyncQueueCardProps> = ({
     setActionFeedback(null);
     try {
       await onSendTestEvent();
-      setActionFeedback('Test event created and queued!');
+      setActionFeedback('✓ Test event dispatched and queued in SQLite');
       setTimeout(() => setActionFeedback(null), 3000);
     } finally {
       setIsSendingTest(false);
@@ -51,33 +53,39 @@ export const SyncQueueCard: React.FC<SyncQueueCardProps> = ({
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>EVENT QUEUE & SYNC METRICS</Text>
-        <Text style={styles.totalBadge}>{counts.total} TOTAL</Text>
+        <View style={styles.headerTitleRow}>
+          <Feather name="database" size={13} color={BrandTheme.colors.textMuted} />
+          <Text style={styles.headerTitle}>DURABLE EVENT QUEUE</Text>
+        </View>
+        <Text style={styles.totalBadge}>{counts.total} TOTAL RECORDED</Text>
       </View>
 
+      {/* Metrics Row */}
       <View style={styles.metricsRow}>
         <View style={[styles.metricBox, styles.pendingBox]}>
           <Text style={styles.metricNumber}>{counts.pending}</Text>
-          <Text style={styles.metricLabel}>PENDING</Text>
+          <Text style={[styles.metricLabel, { color: BrandTheme.colors.status.warning }]}>PENDING</Text>
         </View>
 
         <View style={[styles.metricBox, styles.syncedBox]}>
           <Text style={styles.metricNumber}>{counts.synced}</Text>
-          <Text style={styles.metricLabel}>SYNCED</Text>
+          <Text style={[styles.metricLabel, { color: BrandTheme.colors.status.success }]}>SYNCED</Text>
         </View>
 
         <View style={[styles.metricBox, styles.failedBox]}>
           <Text style={styles.metricNumber}>{counts.failed}</Text>
-          <Text style={styles.metricLabel}>FAILED</Text>
+          <Text style={[styles.metricLabel, { color: BrandTheme.colors.status.danger }]}>FAILED</Text>
         </View>
       </View>
 
+      {/* Action Feedback */}
       {actionFeedback && (
         <View style={styles.feedbackBanner}>
           <Text style={styles.feedbackText}>{actionFeedback}</Text>
         </View>
       )}
 
+      {/* Actions */}
       <View style={styles.actionsRow}>
         <TouchableOpacity
           style={[
@@ -90,7 +98,10 @@ export const SyncQueueCard: React.FC<SyncQueueCardProps> = ({
           {isRetrying ? (
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
-            <Text style={styles.retryBtnText}>Retry Failed ({counts.failed})</Text>
+            <>
+              <Feather name="rotate-cw" size={12} color="#FFFFFF" />
+              <Text style={styles.retryBtnText}>Retry Failed ({counts.failed})</Text>
+            </>
           )}
         </TouchableOpacity>
 
@@ -99,9 +110,12 @@ export const SyncQueueCard: React.FC<SyncQueueCardProps> = ({
           onPress={handleSendTest}
           disabled={isSendingTest}>
           {isSendingTest ? (
-            <ActivityIndicator size="small" color="#38BDF8" />
+            <ActivityIndicator size="small" color={BrandTheme.colors.textPrimary} />
           ) : (
-            <Text style={styles.testEventBtnText}>Send Test Event</Text>
+            <>
+              <Feather name="send" size={12} color={BrandTheme.colors.textPrimary} />
+              <Text style={styles.testEventBtnText}>Send Test Event</Text>
+            </>
           )}
         </TouchableOpacity>
       </View>
@@ -111,105 +125,115 @@ export const SyncQueueCard: React.FC<SyncQueueCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#0F172A',
-    borderRadius: 16,
-    padding: 20,
+    backgroundColor: BrandTheme.colors.surface,
+    borderRadius: BrandTheme.radius.lg,
+    padding: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: BrandTheme.colors.border,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 12,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   headerTitle: {
-    fontSize: 12,
+    fontSize: 10.5,
     fontWeight: '700',
-    color: '#94A3B8',
-    letterSpacing: 1.2,
+    color: BrandTheme.colors.textMuted,
+    letterSpacing: 0.8,
   },
   totalBadge: {
-    fontSize: 11,
+    fontSize: 9.5,
     fontWeight: '700',
-    color: '#64748B',
+    color: BrandTheme.colors.textMuted,
+    fontVariant: ['tabular-nums'],
   },
   metricsRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginBottom: 14,
+    gap: 8,
+    marginBottom: 12,
   },
   metricBox: {
     flex: 1,
-    paddingVertical: 12,
+    paddingVertical: 10,
     paddingHorizontal: 8,
-    borderRadius: 10,
+    borderRadius: BrandTheme.radius.md,
     alignItems: 'center',
     borderWidth: 1,
   },
   pendingBox: {
-    backgroundColor: 'rgba(245, 158, 11, 0.08)',
-    borderColor: '#D97706',
+    backgroundColor: BrandTheme.colors.status.warningBg,
+    borderColor: BrandTheme.colors.status.warningBorder,
   },
   syncedBox: {
-    backgroundColor: 'rgba(16, 185, 129, 0.08)',
-    borderColor: '#059669',
+    backgroundColor: BrandTheme.colors.status.successBg,
+    borderColor: BrandTheme.colors.status.successBorder,
   },
   failedBox: {
-    backgroundColor: 'rgba(239, 68, 68, 0.08)',
-    borderColor: '#DC2626',
+    backgroundColor: BrandTheme.colors.status.dangerBg,
+    borderColor: BrandTheme.colors.status.dangerBorder,
   },
   metricNumber: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '800',
-    color: '#FFFFFF',
-    marginBottom: 2,
+    color: BrandTheme.colors.textPrimary,
+    marginBottom: 1,
+    fontVariant: ['tabular-nums'],
   },
   metricLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#94A3B8',
-    letterSpacing: 0.8,
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.6,
   },
   feedbackBanner: {
-    backgroundColor: 'rgba(59, 130, 246, 0.15)',
+    backgroundColor: BrandTheme.colors.surfaceSubdued,
     padding: 8,
-    borderRadius: 6,
-    marginBottom: 12,
+    borderRadius: BrandTheme.radius.sm,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: BrandTheme.colors.border,
     alignItems: 'center',
   },
   feedbackText: {
-    color: '#60A5FA',
-    fontSize: 12,
+    color: BrandTheme.colors.textSecondary,
+    fontSize: 11.5,
     fontWeight: '600',
   },
   actionsRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   actionBtn: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: BrandTheme.radius.md,
   },
   retryBtn: {
     backgroundColor: '#DC2626',
   },
   retryBtnText: {
     color: '#FFFFFF',
-    fontWeight: '600',
+    fontWeight: '700',
     fontSize: 12,
   },
   testEventBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: BrandTheme.colors.surfaceSubdued,
     borderWidth: 1,
-    borderColor: '#0284C7',
+    borderColor: BrandTheme.colors.borderStrong,
   },
   testEventBtnText: {
-    color: '#38BDF8',
+    color: BrandTheme.colors.textPrimary,
     fontWeight: '600',
     fontSize: 12,
   },

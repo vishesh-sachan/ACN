@@ -1,5 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { BrandTheme } from '@/constants/theme';
 import type { PermissionsStatus } from 'acn-call-monitor';
 
 interface PermissionsCardProps {
@@ -17,16 +19,27 @@ export const PermissionsCard: React.FC<PermissionsCardProps> = ({
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>ANDROID PERMISSIONS</Text>
+        <View style={styles.headerTitleRow}>
+          <Feather name="shield" size={13} color={BrandTheme.colors.textMuted} />
+          <Text style={styles.headerTitle}>ANDROID PERMISSIONS</Text>
+        </View>
         <View
           style={[
             styles.badge,
-            allGranted ? styles.badgeSuccess : styles.badgeWarning,
+            {
+              backgroundColor: allGranted
+                ? BrandTheme.colors.status.successBg
+                : BrandTheme.colors.status.warningBg,
+            },
           ]}>
           <Text
             style={[
               styles.badgeText,
-              allGranted ? styles.badgeTextSuccess : styles.badgeTextWarning,
+              {
+                color: allGranted
+                  ? BrandTheme.colors.status.success
+                  : BrandTheme.colors.status.warning,
+              },
             ]}>
             {allGranted ? 'ALL GRANTED' : 'ACTION REQUIRED'}
           </Text>
@@ -34,37 +47,106 @@ export const PermissionsCard: React.FC<PermissionsCardProps> = ({
       </View>
 
       <View style={styles.itemsList}>
+        {/* READ_PHONE_STATE */}
         <View style={styles.permRow}>
-          <Text style={styles.permName}>Phone State (Call Detection)</Text>
-          <Text style={[styles.permStatus, permissions.readPhoneState ? styles.ok : styles.missing]}>
-            {permissions.readPhoneState ? '✓ GRANTED' : '✗ MISSING'}
-          </Text>
+          <View style={styles.permInfo}>
+            <Text style={styles.permName}>Phone State</Text>
+            <Text style={styles.permDetail}>Live call state broadcast detection</Text>
+          </View>
+          <View
+            style={[
+              styles.statusPill,
+              {
+                backgroundColor: permissions.readPhoneState
+                  ? BrandTheme.colors.status.successBg
+                  : BrandTheme.colors.status.dangerBg,
+              },
+            ]}>
+            <Text
+              style={[
+                styles.statusPillText,
+                {
+                  color: permissions.readPhoneState
+                    ? BrandTheme.colors.status.success
+                    : BrandTheme.colors.status.danger,
+                },
+              ]}>
+              {permissions.readPhoneState ? 'GRANTED' : 'MISSING'}
+            </Text>
+          </View>
         </View>
 
+        {/* READ_CALL_LOG */}
         <View style={styles.permRow}>
-          <Text style={styles.permName}>Call Log (Reconciliation & Duration)</Text>
-          <Text style={[styles.permStatus, permissions.readCallLog ? styles.ok : styles.missing]}>
-            {permissions.readCallLog ? '✓ GRANTED' : '✗ MISSING'}
-          </Text>
+          <View style={styles.permInfo}>
+            <Text style={styles.permName}>Call Log Access</Text>
+            <Text style={styles.permDetail}>Duration reconciliation & caller outcome</Text>
+          </View>
+          <View
+            style={[
+              styles.statusPill,
+              {
+                backgroundColor: permissions.readCallLog
+                  ? BrandTheme.colors.status.successBg
+                  : BrandTheme.colors.status.dangerBg,
+              },
+            ]}>
+            <Text
+              style={[
+                styles.statusPillText,
+                {
+                  color: permissions.readCallLog
+                    ? BrandTheme.colors.status.success
+                    : BrandTheme.colors.status.danger,
+                },
+              ]}>
+              {permissions.readCallLog ? 'GRANTED' : 'MISSING'}
+            </Text>
+          </View>
         </View>
 
+        {/* READ_PHONE_NUMBERS */}
         <View style={styles.permRow}>
-          <Text style={styles.permName}>Phone Numbers (Caller ID Access)</Text>
-          <Text style={[styles.permStatus, permissions.readPhoneNumbers ? styles.ok : styles.missing]}>
-            {permissions.readPhoneNumbers ? '✓ GRANTED' : '✗ MISSING'}
-          </Text>
+          <View style={styles.permInfo}>
+            <Text style={styles.permName}>Phone Numbers</Text>
+            <Text style={styles.permDetail}>Caller ID extraction on Android 10+</Text>
+          </View>
+          <View
+            style={[
+              styles.statusPill,
+              {
+                backgroundColor: permissions.readPhoneNumbers
+                  ? BrandTheme.colors.status.successBg
+                  : BrandTheme.colors.status.dangerBg,
+              },
+            ]}>
+            <Text
+              style={[
+                styles.statusPillText,
+                {
+                  color: permissions.readPhoneNumbers
+                    ? BrandTheme.colors.status.success
+                    : BrandTheme.colors.status.danger,
+                },
+              ]}>
+              {permissions.readPhoneNumbers ? 'GRANTED' : 'MISSING'}
+            </Text>
+          </View>
         </View>
       </View>
 
       {!allGranted && (
         <TouchableOpacity style={styles.grantButton} onPress={onRequestPermissions}>
+          <Feather name="unlock" size={13} color={BrandTheme.colors.primaryForeground} />
           <Text style={styles.grantButtonText}>Grant Missing Permissions</Text>
         </TouchableOpacity>
       )}
 
+      {/* Privacy Guarantee Banner */}
       <View style={styles.privacyNotice}>
+        <Feather name="lock" size={12} color={BrandTheme.colors.textMuted} style={{ marginTop: 2 }} />
         <Text style={styles.privacyText}>
-          🔒 <Text style={styles.privacyBold}>Privacy Doctrine:</Text> ACN strictly monitors metadata. Audio recording is NOT supported, and microphone permission is NEVER requested.
+          <Text style={styles.privacyBold}>Privacy Guarantee:</Text> ACN only monitors call metadata. Audio recording is disabled by architecture and microphone permissions are forbidden.
         </Text>
       </View>
     </View>
@@ -73,99 +155,106 @@ export const PermissionsCard: React.FC<PermissionsCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#0F172A',
-    borderRadius: 16,
-    padding: 20,
+    backgroundColor: BrandTheme.colors.surface,
+    borderRadius: BrandTheme.radius.lg,
+    padding: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: BrandTheme.colors.border,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 14,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   headerTitle: {
-    fontSize: 12,
+    fontSize: 10.5,
     fontWeight: '700',
-    color: '#94A3B8',
-    letterSpacing: 1.2,
+    color: BrandTheme.colors.textMuted,
+    letterSpacing: 0.8,
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  badgeSuccess: {
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-  },
-  badgeWarning: {
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: BrandTheme.radius.full,
   },
   badgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  badgeTextSuccess: {
-    color: '#34D399',
-  },
-  badgeTextWarning: {
-    color: '#FBBF24',
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   itemsList: {
     gap: 10,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   permRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 4,
+    paddingVertical: 3,
+  },
+  permInfo: {
+    flex: 1,
+    marginRight: 10,
   },
   permName: {
     fontSize: 13,
-    color: '#E2E8F0',
-    fontWeight: '500',
-    flex: 1,
+    color: BrandTheme.colors.textPrimary,
+    fontWeight: '600',
+    marginBottom: 1,
   },
-  permStatus: {
-    fontSize: 12,
-    fontWeight: '700',
+  permDetail: {
+    fontSize: 11,
+    color: BrandTheme.colors.textMuted,
+  },
+  statusPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: BrandTheme.radius.sm,
+  },
+  statusPillText: {
+    fontSize: 9.5,
+    fontWeight: '800',
     letterSpacing: 0.5,
   },
-  ok: {
-    color: '#34D399',
-  },
-  missing: {
-    color: '#F87171',
-  },
   grantButton: {
-    backgroundColor: '#2563EB',
-    paddingVertical: 12,
-    borderRadius: 10,
+    backgroundColor: BrandTheme.colors.primary,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: BrandTheme.radius.md,
+    marginBottom: 10,
   },
   grantButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-    fontSize: 14,
+    color: BrandTheme.colors.primaryForeground,
+    fontWeight: '700',
+    fontSize: 12.5,
   },
   privacyNotice: {
-    backgroundColor: 'rgba(30, 41, 59, 0.6)',
+    flexDirection: 'row',
+    gap: 8,
+    backgroundColor: BrandTheme.colors.surfaceSubdued,
     padding: 10,
-    borderRadius: 8,
-    borderLeftWidth: 3,
-    borderLeftColor: '#3B82F6',
+    borderRadius: BrandTheme.radius.md,
+    borderWidth: 1,
+    borderColor: BrandTheme.colors.borderSubtle,
   },
   privacyText: {
+    flex: 1,
     fontSize: 11,
-    color: '#94A3B8',
+    color: BrandTheme.colors.textSecondary,
     lineHeight: 16,
   },
   privacyBold: {
-    color: '#E2E8F0',
-    fontWeight: '600',
+    color: BrandTheme.colors.textPrimary,
+    fontWeight: '700',
   },
 });

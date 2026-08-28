@@ -1,48 +1,49 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { BrandTheme } from '@/constants/theme';
 import type { CallEventRecord, CallEventType } from 'acn-call-monitor';
 
 interface CallEventItemProps {
   event: CallEventRecord;
+  onPress?: (event: CallEventRecord) => void;
 }
 
-export const CallEventItem: React.FC<CallEventItemProps> = ({ event }) => {
-  const [expanded, setExpanded] = useState(false);
-
+export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) => {
   const getEventBadge = (type: CallEventType) => {
     switch (type) {
       case 'incoming_answered':
-        return { label: 'Incoming Answered', color: '#10B981', bg: 'rgba(16, 185, 129, 0.15)' };
+        return { label: 'ANSWERED', color: BrandTheme.colors.status.success, bg: BrandTheme.colors.status.successBg, icon: 'arrow-down-left' as const };
       case 'incoming_missed':
-        return { label: 'Missed Call', color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.15)' };
+        return { label: 'MISSED', color: BrandTheme.colors.status.warning, bg: BrandTheme.colors.status.warningBg, icon: 'phone-missed' as const };
       case 'incoming_rejected':
-        return { label: 'Rejected Call', color: '#EF4444', bg: 'rgba(239, 68, 68, 0.15)' };
+        return { label: 'REJECTED', color: BrandTheme.colors.status.danger, bg: BrandTheme.colors.status.dangerBg, icon: 'phone-off' as const };
       case 'incoming_blocked':
-        return { label: 'Blocked Call', color: '#64748B', bg: 'rgba(100, 116, 139, 0.15)' };
+        return { label: 'BLOCKED', color: BrandTheme.colors.textMuted, bg: BrandTheme.colors.surfaceSubdued, icon: 'slash' as const };
       case 'outgoing_answered':
-        return { label: 'Outgoing Answered', color: '#06B6D4', bg: 'rgba(6, 182, 212, 0.15)' };
+        return { label: 'OUTGOING', color: BrandTheme.colors.status.info, bg: BrandTheme.colors.status.infoBg, icon: 'arrow-up-right' as const };
       case 'outgoing_cancelled':
-        return { label: 'Outgoing Cancelled', color: '#94A3B8', bg: 'rgba(148, 163, 184, 0.15)' };
+        return { label: 'CANCELLED', color: BrandTheme.colors.textMuted, bg: BrandTheme.colors.surfaceSubdued, icon: 'x' as const };
       case 'outgoing_failed':
-        return { label: 'Outgoing Failed', color: '#EF4444', bg: 'rgba(239, 68, 68, 0.15)' };
+        return { label: 'FAILED', color: BrandTheme.colors.status.danger, bg: BrandTheme.colors.status.dangerBg, icon: 'alert-triangle' as const };
       case 'outgoing':
-        return { label: 'Outgoing', color: '#3B82F6', bg: 'rgba(59, 130, 246, 0.15)' };
+        return { label: 'OUTGOING', color: BrandTheme.colors.status.info, bg: BrandTheme.colors.status.infoBg, icon: 'arrow-up-right' as const };
       default:
-        return { label: type.replace(/_/g, ' '), color: '#A855F7', bg: 'rgba(168, 85, 247, 0.15)' };
+        return { label: type.toUpperCase(), color: BrandTheme.colors.textSecondary, bg: BrandTheme.colors.surfaceSubdued, icon: 'phone' as const };
     }
   };
 
   const getSyncBadge = (status: string) => {
     switch (status) {
       case 'SYNCED':
-        return { label: 'SYNCED', color: '#34D399', bg: 'rgba(16, 185, 129, 0.1)' };
+        return { label: 'SYNCED', color: BrandTheme.colors.status.success, bg: BrandTheme.colors.status.successBg };
       case 'SYNCING':
-        return { label: 'SYNCING...', color: '#60A5FA', bg: 'rgba(59, 130, 246, 0.1)' };
+        return { label: 'SYNCING...', color: BrandTheme.colors.status.info, bg: BrandTheme.colors.status.infoBg };
       case 'FAILED':
-        return { label: 'FAILED', color: '#F87171', bg: 'rgba(239, 68, 68, 0.1)' };
+        return { label: 'FAILED', color: BrandTheme.colors.status.danger, bg: BrandTheme.colors.status.dangerBg };
       case 'PENDING':
       default:
-        return { label: 'PENDING', color: '#FBBF24', bg: 'rgba(245, 158, 11, 0.1)' };
+        return { label: 'PENDING', color: BrandTheme.colors.status.warning, bg: BrandTheme.colors.status.warningBg };
     }
   };
 
@@ -74,72 +75,62 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event }) => {
 
   const badge = getEventBadge(event.eventType);
   const sync = getSyncBadge(event.syncStatus);
-  const isOutbound = event.direction === 'outbound';
 
   return (
     <TouchableOpacity
-      activeOpacity={0.8}
-      onPress={() => setExpanded(!expanded)}
+      activeOpacity={0.7}
+      onPress={() => onPress?.(event)}
       style={styles.card}>
       <View style={styles.topRow}>
-        <View style={[styles.typeBadge, { backgroundColor: badge.bg }]}>
-          <Text style={[styles.typeBadgeText, { color: badge.color }]}>{badge.label}</Text>
+        <View style={styles.leftPills}>
+          {/* Outcome Badge */}
+          <View style={[styles.badge, { backgroundColor: badge.bg }]}>
+            <Feather name={badge.icon} size={11} color={badge.color} style={{ marginRight: 3 }} />
+            <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
+          </View>
+
+          {/* SIM slot pill */}
+          <View style={styles.simPill}>
+            <Text style={styles.simPillText}>
+              {event.simSlot === 1 ? 'SIM 2' : 'SIM 1'}
+            </Text>
+          </View>
         </View>
+
+        {/* Sync Status Badge */}
         <View style={[styles.syncBadge, { backgroundColor: sync.bg }]}>
           <Text style={[styles.syncBadgeText, { color: sync.color }]}>{sync.label}</Text>
         </View>
       </View>
 
+      {/* Main Caller Number & Duration Row */}
       <View style={styles.mainRow}>
-        <View style={styles.numberWrapper}>
-          <Text style={styles.directionIcon}>{isOutbound ? '↗' : '↙'}</Text>
-          <Text style={styles.phoneNumber}>{event.phoneNumber}</Text>
-        </View>
+        <Text style={styles.phoneNumber}>{event.phoneNumber}</Text>
         <Text style={styles.durationText}>{formatDuration(event.durationSeconds)}</Text>
       </View>
 
+      {/* Footer Timestamp & Meta */}
       <View style={styles.bottomRow}>
         <Text style={styles.timeText}>{formatRelativeTime(event.timestamp)}</Text>
-        <Text style={styles.exactTimeText}>
-          {new Date(event.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-        </Text>
-      </View>
-
-      {expanded && (
-        <View style={styles.expandedDetails}>
-          <View style={styles.divider} />
-          <Text style={styles.detailItem}>
-            <Text style={styles.detailLabel}>Event ID: </Text>
-            {event.eventId}
+        <View style={styles.footerRight}>
+          <Text style={styles.exactTimeText}>
+            {new Date(event.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </Text>
-          <Text style={styles.detailItem}>
-            <Text style={styles.detailLabel}>Timestamp: </Text>
-            {event.timestamp}
-          </Text>
-          <Text style={styles.detailItem}>
-            <Text style={styles.detailLabel}>Retry Attempts: </Text>
-            {event.retryCount}
-          </Text>
-          {event.errorMessage && (
-            <Text style={[styles.detailItem, styles.errorText]}>
-              <Text style={styles.detailLabel}>Last Error: </Text>
-              {event.errorMessage}
-            </Text>
-          )}
+          <Feather name="chevron-right" size={14} color={BrandTheme.colors.textMuted} />
         </View>
-      )}
+      </View>
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#0F172A',
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 10,
+    backgroundColor: BrandTheme.colors.surface,
+    borderRadius: BrandTheme.radius.lg,
+    padding: 14,
+    marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: BrandTheme.colors.border,
   },
   topRow: {
     flexDirection: 'row',
@@ -147,22 +138,43 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
-  typeBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+  leftPills: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
-  typeBadgeText: {
-    fontSize: 11,
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: BrandTheme.radius.full,
+  },
+  badgeText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  simPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: BrandTheme.radius.sm,
+    backgroundColor: BrandTheme.colors.surfaceSubdued,
+    borderWidth: 1,
+    borderColor: BrandTheme.colors.borderSubtle,
+  },
+  simPillText: {
+    fontSize: 9.5,
     fontWeight: '700',
+    color: BrandTheme.colors.textSecondary,
   },
   syncBadge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: BrandTheme.radius.sm,
   },
   syncBadgeText: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
@@ -172,27 +184,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 6,
   },
-  numberWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-  },
-  directionIcon: {
-    fontSize: 18,
-    color: '#94A3B8',
-    fontWeight: '900',
-  },
   phoneNumber: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
-    color: '#F8FAFC',
-    letterSpacing: 0.5,
+    color: BrandTheme.colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+    letterSpacing: 0.2,
   },
   durationText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: BrandTheme.colors.textSecondary,
+    fontVariant: ['tabular-nums'],
   },
   bottomRow: {
     flexDirection: 'row',
@@ -200,32 +203,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   timeText: {
-    fontSize: 12,
-    color: '#64748B',
+    fontSize: 11,
+    color: BrandTheme.colors.textMuted,
+    fontWeight: '500',
+  },
+  footerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
   },
   exactTimeText: {
     fontSize: 11,
-    color: '#475569',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#1E293B',
-    marginVertical: 10,
-  },
-  expandedDetails: {
-    marginTop: 4,
-  },
-  detailItem: {
-    fontSize: 11,
-    color: '#94A3B8',
-    marginBottom: 4,
-    fontFamily: 'monospace',
-  },
-  detailLabel: {
-    fontWeight: '700',
-    color: '#64748B',
-  },
-  errorText: {
-    color: '#F87171',
+    color: BrandTheme.colors.textMuted,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
 });

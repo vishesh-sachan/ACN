@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { BrandTheme } from '@/constants/theme';
 import type { WebhookConfig, WebhookTestResult } from 'acn-call-monitor';
 
 interface WebhookConfigCardProps {
@@ -22,6 +24,7 @@ export const WebhookConfigCard: React.FC<WebhookConfigCardProps> = ({
 }) => {
   const [url, setUrl] = useState(config.webhookUrl || '');
   const [token, setToken] = useState(config.authToken || '');
+  const [showToken, setShowToken] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<WebhookTestResult | null>(null);
@@ -42,7 +45,7 @@ export const WebhookConfigCard: React.FC<WebhookConfigCardProps> = ({
       const ok = await onSave(url.trim(), token.trim() || null);
       if (ok) {
         setSaveSuccess(true);
-        setTimeout(() => setSaveSuccess(false), 3000);
+        setTimeout(() => setSaveSuccess(false), 2500);
       }
     } finally {
       setIsSaving(false);
@@ -64,48 +67,85 @@ export const WebhookConfigCard: React.FC<WebhookConfigCardProps> = ({
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>WEBHOOK CONFIGURATION</Text>
-        <Text style={[styles.statusTag, isValidHttps ? styles.statusOk : styles.statusPending]}>
-          {isValidHttps ? 'CONFIGURED' : 'HTTPS REQUIRED'}
-        </Text>
+        <View style={styles.headerTitleRow}>
+          <Feather name="globe" size={13} color={BrandTheme.colors.textMuted} />
+          <Text style={styles.headerTitle}>WEBHOOK DESTINATION</Text>
+        </View>
+        <View
+          style={[
+            styles.statusTag,
+            {
+              backgroundColor: isValidHttps
+                ? BrandTheme.colors.status.successBg
+                : BrandTheme.colors.status.warningBg,
+            },
+          ]}>
+          <Text
+            style={[
+              styles.statusTagText,
+              {
+                color: isValidHttps
+                  ? BrandTheme.colors.status.success
+                  : BrandTheme.colors.status.warning,
+              },
+            ]}>
+            {isValidHttps ? 'HTTPS VALID' : 'HTTPS REQUIRED'}
+          </Text>
+        </View>
       </View>
 
-      <Text style={styles.fieldLabel}>HTTPS Endpoint URL</Text>
-      <TextInput
-        style={[styles.input, !isValidHttps && url.length > 0 && styles.inputError]}
-        placeholder="https://example.com/call-events"
-        placeholderTextColor="#64748B"
-        value={url}
-        onChangeText={setUrl}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="url"
-      />
-      {!isValidHttps && url.length > 0 && (
-        <Text style={styles.errorHint}>Endpoint URL must start with https://</Text>
-      )}
+      {/* URL Input */}
+      <Text style={styles.fieldLabel}>ENDPOINT URL</Text>
+      <View style={[styles.inputWrapper, !isValidHttps && url.length > 0 && styles.inputError]}>
+        <TextInput
+          style={styles.input}
+          placeholder="https://api.yourdomain.com/events/calls"
+          placeholderTextColor={BrandTheme.colors.textMuted}
+          value={url}
+          onChangeText={setUrl}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+        />
+        {isValidHttps && (
+          <Feather name="check" size={14} color={BrandTheme.colors.status.success} style={styles.inputIcon} />
+        )}
+      </View>
 
-      <Text style={styles.fieldLabel}>Authentication Bearer Token (Optional)</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="e.g. secret_token_xyz"
-        placeholderTextColor="#64748B"
-        value={token}
-        onChangeText={setToken}
-        secureTextEntry
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
+      {/* Token Input with Visibility Toggle */}
+      <Text style={styles.fieldLabel}>BEARER AUTH TOKEN (OPTIONAL)</Text>
+      <View style={styles.inputWrapper}>
+        <TextInput
+          style={styles.input}
+          placeholder="Optional secret bearer token"
+          placeholderTextColor={BrandTheme.colors.textMuted}
+          value={token}
+          onChangeText={setToken}
+          secureTextEntry={!showToken}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        <TouchableOpacity
+          style={styles.eyeBtn}
+          onPress={() => setShowToken(!showToken)}>
+          <Feather
+            name={showToken ? 'eye-off' : 'eye'}
+            size={14}
+            color={BrandTheme.colors.textSecondary}
+          />
+        </TouchableOpacity>
+      </View>
 
+      {/* Action Buttons */}
       <View style={styles.buttonsRow}>
         <TouchableOpacity
           style={[styles.button, styles.saveButton, (!isValidHttps || isSaving) && styles.buttonDisabled]}
           onPress={handleSave}
           disabled={!isValidHttps || isSaving}>
           {isSaving ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={BrandTheme.colors.primaryForeground} />
           ) : (
-            <Text style={styles.saveButtonText}>{saveSuccess ? 'Saved ✓' : 'Save Config'}</Text>
+            <Text style={styles.saveButtonText}>{saveSuccess ? 'Saved ✓' : 'Save Endpoint'}</Text>
           )}
         </TouchableOpacity>
 
@@ -114,30 +154,57 @@ export const WebhookConfigCard: React.FC<WebhookConfigCardProps> = ({
           onPress={handleTest}
           disabled={!isValidHttps || isTesting}>
           {isTesting ? (
-            <ActivityIndicator size="small" color="#3B82F6" />
+            <ActivityIndicator size="small" color={BrandTheme.colors.textPrimary} />
           ) : (
-            <Text style={styles.testButtonText}>Test Webhook</Text>
+            <Text style={styles.testButtonText}>Ping Webhook</Text>
           )}
         </TouchableOpacity>
       </View>
 
+      {/* Real-time Webhook Test Output */}
       {testResult && (
         <View
           style={[
             styles.testResultBox,
-            testResult.success ? styles.testResultSuccess : styles.testResultFailed,
+            {
+              backgroundColor: testResult.success
+                ? BrandTheme.colors.status.successBg
+                : BrandTheme.colors.status.dangerBg,
+              borderColor: testResult.success
+                ? BrandTheme.colors.status.successBorder
+                : BrandTheme.colors.status.dangerBorder,
+            },
           ]}>
-          <Text
-            style={[
-              styles.testResultTitle,
-              testResult.success ? styles.testTextSuccess : styles.testTextFailed,
-            ]}>
-            {testResult.success ? '✓ Webhook Test Passed' : '✗ Webhook Test Failed'}
-          </Text>
+          <View style={styles.testResultHeader}>
+            <Text
+              style={[
+                styles.testResultTitle,
+                {
+                  color: testResult.success
+                    ? BrandTheme.colors.status.success
+                    : BrandTheme.colors.status.danger,
+                },
+              ]}>
+              {testResult.success ? '✓ Webhook Ping Succeeded' : '✗ Webhook Ping Failed'}
+            </Text>
+            {testResult.statusCode > 0 && (
+              <Text
+                style={[
+                  styles.statusCodeBadge,
+                  {
+                    color: testResult.success
+                      ? BrandTheme.colors.status.success
+                      : BrandTheme.colors.status.danger,
+                  },
+                ]}>
+                HTTP {testResult.statusCode}
+              </Text>
+            )}
+          </View>
           <Text style={styles.testResultMessage}>{testResult.message}</Text>
           {testResult.responseBody && (
             <Text style={styles.testResultBody} numberOfLines={2}>
-              Response: {testResult.responseBody}
+              Body: {testResult.responseBody}
             </Text>
           )}
         </View>
@@ -148,133 +215,135 @@ export const WebhookConfigCard: React.FC<WebhookConfigCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#0F172A',
-    borderRadius: 16,
-    padding: 20,
+    backgroundColor: BrandTheme.colors.surface,
+    borderRadius: BrandTheme.radius.lg,
+    padding: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: BrandTheme.colors.border,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 12,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   headerTitle: {
-    fontSize: 12,
+    fontSize: 10.5,
     fontWeight: '700',
-    color: '#94A3B8',
-    letterSpacing: 1.2,
+    color: BrandTheme.colors.textMuted,
+    letterSpacing: 0.8,
   },
   statusTag: {
-    fontSize: 11,
-    fontWeight: '700',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: BrandTheme.radius.full,
   },
-  statusOk: {
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-    color: '#34D399',
-  },
-  statusPending: {
-    backgroundColor: 'rgba(148, 163, 184, 0.15)',
-    color: '#94A3B8',
+  statusTagText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   fieldLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#94A3B8',
-    marginBottom: 6,
+    fontSize: 10,
+    fontWeight: '700',
+    color: BrandTheme.colors.textMuted,
+    letterSpacing: 0.8,
+    marginBottom: 5,
     marginTop: 6,
   },
-  input: {
-    backgroundColor: '#1E293B',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: '#FFFFFF',
-    fontSize: 14,
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: BrandTheme.colors.surfaceSubdued,
+    borderRadius: BrandTheme.radius.md,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: BrandTheme.colors.border,
+    paddingHorizontal: 12,
     marginBottom: 8,
   },
   inputError: {
-    borderColor: '#EF4444',
+    borderColor: BrandTheme.colors.status.danger,
   },
-  errorHint: {
-    color: '#EF4444',
-    fontSize: 11,
-    marginTop: -4,
-    marginBottom: 8,
+  input: {
+    flex: 1,
+    color: BrandTheme.colors.textPrimary,
+    fontSize: 13,
+    paddingVertical: 10,
+  },
+  inputIcon: {
+    marginLeft: 6,
+  },
+  eyeBtn: {
+    padding: 6,
   },
   buttonsRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 8,
+    gap: 8,
+    marginTop: 6,
   },
   button: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingVertical: 10,
+    borderRadius: BrandTheme.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   saveButton: {
-    backgroundColor: '#10B981',
+    backgroundColor: BrandTheme.colors.primary,
   },
   saveButtonText: {
-    color: '#FFFFFF',
+    color: BrandTheme.colors.primaryForeground,
     fontWeight: '700',
-    fontSize: 13,
+    fontSize: 12.5,
   },
   testButton: {
-    backgroundColor: '#1E293B',
+    backgroundColor: BrandTheme.colors.surfaceSubdued,
     borderWidth: 1,
-    borderColor: '#3B82F6',
+    borderColor: BrandTheme.colors.borderStrong,
   },
   testButtonText: {
-    color: '#60A5FA',
-    fontWeight: '700',
-    fontSize: 13,
+    color: BrandTheme.colors.textPrimary,
+    fontWeight: '600',
+    fontSize: 12.5,
   },
   buttonDisabled: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
   testResultBox: {
-    marginTop: 14,
+    marginTop: 12,
     padding: 12,
-    borderRadius: 8,
+    borderRadius: BrandTheme.radius.md,
     borderWidth: 1,
   },
-  testResultSuccess: {
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-    borderColor: '#059669',
-  },
-  testResultFailed: {
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    borderColor: '#DC2626',
+  testResultHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 3,
   },
   testResultTitle: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
-    marginBottom: 4,
   },
-  testTextSuccess: {
-    color: '#34D399',
-  },
-  testTextFailed: {
-    color: '#F87171',
+  statusCodeBadge: {
+    fontSize: 10,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   testResultMessage: {
-    fontSize: 12,
-    color: '#E2E8F0',
+    fontSize: 11,
+    color: BrandTheme.colors.textSecondary,
   },
   testResultBody: {
-    fontSize: 11,
-    color: '#94A3B8',
+    fontSize: 10.5,
+    color: BrandTheme.colors.textMuted,
     marginTop: 4,
-    fontFamily: 'monospace',
+    fontFamily: BrandTheme.typography.monoFont,
   },
 });

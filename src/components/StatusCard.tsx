@@ -1,5 +1,7 @@
 import React from 'react';
 import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { BrandTheme } from '@/constants/theme';
 
 interface StatusCardProps {
   isEnabled: boolean;
@@ -15,37 +17,55 @@ export const StatusCard: React.FC<StatusCardProps> = ({
   onOpenSetup,
 }) => {
   return (
-    <View style={[styles.card, isActive ? styles.cardActive : styles.cardInactive]}>
+    <View style={styles.card}>
       <View style={styles.headerRow}>
-        <View style={styles.titleContainer}>
-          <View style={[styles.indicatorDot, isActive ? styles.dotActive : styles.dotInactive]} />
-          <Text style={styles.title}>CALL MONITORING</Text>
+        <View style={styles.leftHeader}>
+          {/* Pulsing Status Dot */}
+          <View
+            style={[
+              styles.indicatorDot,
+              isActive ? styles.dotActive : isEnabled ? styles.dotWarning : styles.dotInactive,
+            ]}
+          />
+          <View>
+            <Text style={styles.title}>TELEPHONY ENGINE</Text>
+            <Text
+              style={[
+                styles.statusText,
+                isActive
+                  ? { color: BrandTheme.colors.status.success }
+                  : isEnabled
+                  ? { color: BrandTheme.colors.status.warning }
+                  : { color: BrandTheme.colors.status.danger },
+              ]}>
+              {isActive
+                ? 'Monitoring Active'
+                : isEnabled
+                ? 'Action Required (Permissions)'
+                : 'Engine Paused'}
+            </Text>
+          </View>
         </View>
+
         <Switch
           value={isEnabled}
           onValueChange={onToggle}
-          trackColor={{ false: '#334155', true: '#10B981' }}
-          thumbColor={isEnabled ? '#FFFFFF' : '#94A3B8'}
+          trackColor={{ false: '#272732', true: BrandTheme.colors.status.success }}
+          thumbColor="#FFFFFF"
         />
-      </View>
-
-      <View style={styles.statusRow}>
-        <Text style={styles.statusLabel}>State:</Text>
-        <Text style={[styles.statusValue, isActive ? styles.valueActive : styles.valueInactive]}>
-          {isActive ? 'ACTIVE & MONITORING' : isEnabled ? 'PERMISSIONS REQUIRED' : 'DISABLED'}
-        </Text>
       </View>
 
       <Text style={styles.description}>
         {isActive
-          ? 'ACN is actively monitoring SIM calls and dispatching events natively.'
+          ? 'ACN is actively intercepting SIM call events in background and synchronizing with your configured HTTPS webhook.'
           : isEnabled
-          ? 'Monitoring is enabled but required Android permissions are missing.'
-          : 'Monitoring is paused. Calls will not be recorded or sent to webhook.'}
+          ? 'Call monitoring is enabled, but telephony or call log permissions are missing. Calls will not be captured.'
+          : 'Monitoring is paused. Incoming and outgoing calls will not be logged or dispatched.'}
       </Text>
 
       {onOpenSetup && !isActive && (
         <TouchableOpacity style={styles.setupButton} onPress={onOpenSetup}>
+          <Feather name="shield" size={13} color="#FFFFFF" />
           <Text style={styles.setupButtonText}>Complete Setup Wizard</Text>
         </TouchableOpacity>
       )}
@@ -55,90 +75,70 @@ export const StatusCard: React.FC<StatusCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    padding: 20,
+    backgroundColor: BrandTheme.colors.surface,
+    borderRadius: BrandTheme.radius.lg,
+    padding: 16,
     marginBottom: 16,
     borderWidth: 1,
-  },
-  cardActive: {
-    backgroundColor: '#0F172A',
-    borderColor: '#059669',
-  },
-  cardInactive: {
-    backgroundColor: '#0F172A',
-    borderColor: '#334155',
+    borderColor: BrandTheme.colors.border,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: 10,
   },
-  titleContainer: {
+  leftHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
   indicatorDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 8,
+    height: 8,
+    borderRadius: BrandTheme.radius.full,
   },
   dotActive: {
-    backgroundColor: '#10B981',
-    shadowColor: '#10B981',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 6,
-    elevation: 4,
+    backgroundColor: BrandTheme.colors.status.success,
+  },
+  dotWarning: {
+    backgroundColor: BrandTheme.colors.status.warning,
   },
   dotInactive: {
-    backgroundColor: '#EF4444',
+    backgroundColor: BrandTheme.colors.status.danger,
   },
   title: {
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: '700',
-    color: '#94A3B8',
-    letterSpacing: 1.2,
+    color: BrandTheme.colors.textMuted,
+    letterSpacing: 0.8,
+    marginBottom: 1,
   },
-  statusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
-  statusLabel: {
-    fontSize: 14,
-    color: '#64748B',
-    fontWeight: '500',
-  },
-  statusValue: {
+  statusText: {
     fontSize: 14,
     fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  valueActive: {
-    color: '#34D399',
-  },
-  valueInactive: {
-    color: '#F87171',
   },
   description: {
-    fontSize: 13,
-    color: '#94A3B8',
+    fontSize: 12,
+    color: BrandTheme.colors.textSecondary,
     lineHeight: 18,
   },
   setupButton: {
-    marginTop: 14,
-    backgroundColor: '#2563EB',
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 8,
+    marginTop: 12,
+    backgroundColor: BrandTheme.colors.surfaceActive,
+    borderWidth: 1,
+    borderColor: BrandTheme.colors.borderStrong,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: BrandTheme.radius.md,
   },
   setupButtonText: {
-    color: '#FFFFFF',
+    color: BrandTheme.colors.textPrimary,
     fontWeight: '600',
-    fontSize: 13,
+    fontSize: 12,
   },
 });

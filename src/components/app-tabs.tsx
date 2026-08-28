@@ -1,19 +1,14 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { useColorScheme } from 'react-native';
-
-import { Colors } from '@/constants/theme';
+import { BrandTheme } from '@/constants/theme';
 
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'unspecified' ? 'dark' : scheme];
-
   return (
     <NativeTabs
-      backgroundColor="#020617"
-      indicatorColor="#1E293B"
-      labelStyle={{ selected: { color: '#38BDF8' } }}>
+      backgroundColor={BrandTheme.colors.background}
+      indicatorColor={BrandTheme.colors.surfaceSubdued}
+      labelStyle={{ selected: { color: BrandTheme.colors.primary } }}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>ACN Monitor</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Monitor</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           src={require('@/assets/images/tabIcons/home.png')}
           renderingMode="template"

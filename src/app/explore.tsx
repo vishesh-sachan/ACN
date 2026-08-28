@@ -5,11 +5,14 @@ import {
   RefreshControl,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { BrandTheme } from '@/constants/theme';
 import { CallMonitorService } from '@/services/callMonitorService';
 import type { DiagnosticsData } from 'acn-call-monitor';
 
@@ -40,7 +43,7 @@ export default function DiagnosticsScreen() {
     setActionMessage(null);
     try {
       await CallMonitorService.sendTestEvent();
-      setActionMessage('✓ Test call event generated and queued in SQLite');
+      setActionMessage('✓ Test call event generated and queued in SQLite database');
       loadDiagnostics();
     } catch (e: any) {
       setActionMessage(`✗ Failed: ${e.message}`);
@@ -62,7 +65,9 @@ export default function DiagnosticsScreen() {
         diagnostics.webhook.authToken
       );
       setActionMessage(
-        res.success ? `✓ Webhook ping succeeded (HTTP ${res.statusCode})` : `✗ Webhook ping failed: ${res.message}`
+        res.success
+          ? `✓ Webhook ping succeeded (HTTP ${res.statusCode})`
+          : `✗ Webhook ping failed: ${res.message}`
       );
       loadDiagnostics();
     } catch (e: any) {
@@ -77,7 +82,7 @@ export default function DiagnosticsScreen() {
     setActionMessage(null);
     try {
       const count = await CallMonitorService.retryFailedEvents();
-      setActionMessage(`✓ Queued ${count} event(s) for immediate background sync`);
+      setActionMessage(`✓ Enqueued ${count} event(s) for immediate background sync`);
       loadDiagnostics();
     } catch (e: any) {
       setActionMessage(`✗ Retry error: ${e.message}`);
@@ -92,16 +97,16 @@ export default function DiagnosticsScreen() {
 
   const handleClearHistory = () => {
     Alert.alert(
-      'Clear Event History',
-      'This will erase all recorded call events from the local SQLite database.',
+      'Clear SQLite Event Database',
+      'This will permanently erase all local call records from the SQLite storage.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Clear All',
+          text: 'Clear Storage',
           style: 'destructive',
           onPress: async () => {
             await CallMonitorService.clearEventHistory();
-            setActionMessage('✓ Local SQLite call events cleared');
+            setActionMessage('✓ Local SQLite event database cleared');
             loadDiagnostics();
           },
         },
@@ -116,6 +121,7 @@ export default function DiagnosticsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="light-content" backgroundColor={BrandTheme.colors.background} />
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.contentContainer}
@@ -123,180 +129,316 @@ export default function DiagnosticsScreen() {
           <RefreshControl
             refreshing={isLoading}
             onRefresh={loadDiagnostics}
-            tintColor="#38BDF8"
-            colors={['#38BDF8']}
+            tintColor={BrandTheme.colors.primary}
+            colors={[BrandTheme.colors.primary]}
           />
         }>
+        {/* Header */}
         <View style={styles.header}>
           <Text style={styles.headerTitle}>SYSTEM DIAGNOSTICS</Text>
-          <Text style={styles.headerSubtitle}>Deep inspection of native ACN subsystems</Text>
+          <Text style={styles.headerSubtitle}>Native Android Subsystems & Telephony Inspection</Text>
         </View>
 
+        {/* Action Feedback Banner */}
         {actionMessage && (
           <View style={styles.actionBanner}>
             <Text style={styles.actionBannerText}>{actionMessage}</Text>
           </View>
         )}
 
-        {/* Device & OS Card */}
+        {/* 1. Device & Runtime Info */}
         <View style={styles.card}>
-          <Text style={styles.cardSectionTitle}>DEVICE & RUNTIME</Text>
+          <View style={styles.cardHeader}>
+            <Feather name="cpu" size={13} color={BrandTheme.colors.textMuted} />
+            <Text style={styles.cardSectionTitle}>DEVICE & RUNTIME ENVIRONMENT</Text>
+          </View>
+
           <View style={styles.row}>
-            <Text style={styles.label}>ACN Version</Text>
+            <Text style={styles.label}>Application Version</Text>
             <Text style={styles.value}>{diagnostics?.appVersion || '1.0.0'}</Text>
           </View>
+
           <View style={styles.row}>
             <Text style={styles.label}>Android Version</Text>
             <Text style={styles.value}>
               Android {diagnostics?.androidVersion || 'N/A'} (API {diagnostics?.sdkInt || 'N/A'})
             </Text>
           </View>
+
           <View style={styles.row}>
-            <Text style={styles.label}>Manufacturer / Model</Text>
+            <Text style={styles.label}>Device Model</Text>
             <Text style={styles.value}>
-              {diagnostics?.manufacturer || 'N/A'} {diagnostics?.model || ''}
+              {diagnostics?.manufacturer || ''} {diagnostics?.model || 'N/A'}
             </Text>
           </View>
+
           <View style={styles.row}>
             <Text style={styles.label}>Monitoring Engine</Text>
-            <Text
+            <View
               style={[
-                styles.valueBold,
-                diagnostics?.isMonitoringActive ? styles.valSuccess : styles.valDanger,
+                styles.badge,
+                {
+                  backgroundColor: diagnostics?.isMonitoringActive
+                    ? BrandTheme.colors.status.successBg
+                    : BrandTheme.colors.status.dangerBg,
+                },
               ]}>
-              {diagnostics?.isMonitoringActive ? 'ACTIVE' : 'INACTIVE'}
-            </Text>
+              <Text
+                style={[
+                  styles.badgeText,
+                  {
+                    color: diagnostics?.isMonitoringActive
+                      ? BrandTheme.colors.status.success
+                      : BrandTheme.colors.status.danger,
+                  },
+                ]}>
+                {diagnostics?.isMonitoringActive ? 'ACTIVE' : 'INACTIVE'}
+              </Text>
+            </View>
           </View>
         </View>
 
-        {/* Android Permissions Breakdown */}
+        {/* 2. Permissions Status Matrix */}
         <View style={styles.card}>
-          <Text style={styles.cardSectionTitle}>PERMISSIONS STATUS</Text>
+          <View style={styles.cardHeader}>
+            <Feather name="shield" size={13} color={BrandTheme.colors.textMuted} />
+            <Text style={styles.cardSectionTitle}>PERMISSIONS MATRIX</Text>
+          </View>
+
           <View style={styles.row}>
             <Text style={styles.label}>READ_PHONE_STATE</Text>
-            <Text
+            <View
               style={[
-                styles.valueBold,
-                diagnostics?.permissions.readPhoneState ? styles.valSuccess : styles.valDanger,
+                styles.badge,
+                {
+                  backgroundColor: diagnostics?.permissions.readPhoneState
+                    ? BrandTheme.colors.status.successBg
+                    : BrandTheme.colors.status.dangerBg,
+                },
               ]}>
-              {diagnostics?.permissions.readPhoneState ? 'GRANTED' : 'DENIED'}
-            </Text>
+              <Text
+                style={[
+                  styles.badgeText,
+                  {
+                    color: diagnostics?.permissions.readPhoneState
+                      ? BrandTheme.colors.status.success
+                      : BrandTheme.colors.status.danger,
+                  },
+                ]}>
+                {diagnostics?.permissions.readPhoneState ? 'GRANTED' : 'DENIED'}
+              </Text>
+            </View>
           </View>
+
           <View style={styles.row}>
             <Text style={styles.label}>READ_CALL_LOG</Text>
-            <Text
+            <View
               style={[
-                styles.valueBold,
-                diagnostics?.permissions.readCallLog ? styles.valSuccess : styles.valDanger,
+                styles.badge,
+                {
+                  backgroundColor: diagnostics?.permissions.readCallLog
+                    ? BrandTheme.colors.status.successBg
+                    : BrandTheme.colors.status.dangerBg,
+                },
               ]}>
-              {diagnostics?.permissions.readCallLog ? 'GRANTED' : 'DENIED'}
-            </Text>
+              <Text
+                style={[
+                  styles.badgeText,
+                  {
+                    color: diagnostics?.permissions.readCallLog
+                      ? BrandTheme.colors.status.success
+                      : BrandTheme.colors.status.danger,
+                  },
+                ]}>
+                {diagnostics?.permissions.readCallLog ? 'GRANTED' : 'DENIED'}
+              </Text>
+            </View>
           </View>
+
           <View style={styles.row}>
             <Text style={styles.label}>READ_PHONE_NUMBERS</Text>
-            <Text
+            <View
               style={[
-                styles.valueBold,
-                diagnostics?.permissions.readPhoneNumbers ? styles.valSuccess : styles.valDanger,
+                styles.badge,
+                {
+                  backgroundColor: diagnostics?.permissions.readPhoneNumbers
+                    ? BrandTheme.colors.status.successBg
+                    : BrandTheme.colors.status.dangerBg,
+                },
               ]}>
-              {diagnostics?.permissions.readPhoneNumbers ? 'GRANTED' : 'DENIED'}
-            </Text>
+              <Text
+                style={[
+                  styles.badgeText,
+                  {
+                    color: diagnostics?.permissions.readPhoneNumbers
+                      ? BrandTheme.colors.status.success
+                      : BrandTheme.colors.status.danger,
+                  },
+                ]}>
+                {diagnostics?.permissions.readPhoneNumbers ? 'GRANTED' : 'DENIED'}
+              </Text>
+            </View>
           </View>
+
           <View style={styles.row}>
             <Text style={styles.label}>POST_NOTIFICATIONS</Text>
-            <Text
+            <View
               style={[
-                styles.valueBold,
-                diagnostics?.permissions.postNotifications ? styles.valSuccess : styles.valWarning,
+                styles.badge,
+                {
+                  backgroundColor: diagnostics?.permissions.postNotifications
+                    ? BrandTheme.colors.status.successBg
+                    : BrandTheme.colors.status.warningBg,
+                },
               ]}>
-              {diagnostics?.permissions.postNotifications ? 'GRANTED' : 'DENIED'}
-            </Text>
+              <Text
+                style={[
+                  styles.badgeText,
+                  {
+                    color: diagnostics?.permissions.postNotifications
+                      ? BrandTheme.colors.status.success
+                      : BrandTheme.colors.status.warning,
+                  },
+                ]}>
+                {diagnostics?.permissions.postNotifications ? 'GRANTED' : 'DENIED'}
+              </Text>
+            </View>
           </View>
         </View>
 
-        {/* Background & Power Card */}
+        {/* 3. Background Execution & Power */}
         <View style={styles.card}>
-          <Text style={styles.cardSectionTitle}>BACKGROUND & POWER MANAGEMENT</Text>
+          <View style={styles.cardHeader}>
+            <Feather name="zap" size={13} color={BrandTheme.colors.textMuted} />
+            <Text style={styles.cardSectionTitle}>BACKGROUND & POWER LIFECYCLE</Text>
+          </View>
+
           <View style={styles.row}>
             <Text style={styles.label}>Boot Receiver</Text>
-            <Text style={[styles.valueBold, styles.valSuccess]}>REGISTERED (BOOT_COMPLETED)</Text>
+            <Text style={[styles.value, { color: BrandTheme.colors.status.success }]}>
+              REGISTERED (BOOT_COMPLETED)
+            </Text>
           </View>
+
           <View style={styles.row}>
             <Text style={styles.label}>Battery Optimization</Text>
-            <Text
+            <View
               style={[
-                styles.valueBold,
-                diagnostics?.batteryOptimization.isIgnored ? styles.valSuccess : styles.valWarning,
+                styles.badge,
+                {
+                  backgroundColor: diagnostics?.batteryOptimization.isIgnored
+                    ? BrandTheme.colors.status.successBg
+                    : BrandTheme.colors.status.warningBg,
+                },
               ]}>
-              {diagnostics?.batteryOptimization.isIgnored ? 'EXEMPTED' : 'RESTRICTED'}
-            </Text>
+              <Text
+                style={[
+                  styles.badgeText,
+                  {
+                    color: diagnostics?.batteryOptimization.isIgnored
+                      ? BrandTheme.colors.status.success
+                      : BrandTheme.colors.status.warning,
+                  },
+                ]}>
+                {diagnostics?.batteryOptimization.isIgnored ? 'EXEMPTED' : 'RESTRICTED'}
+              </Text>
+            </View>
           </View>
+
           <View style={styles.row}>
             <Text style={styles.label}>Network Connectivity</Text>
-            <Text
+            <View
               style={[
-                styles.valueBold,
-                diagnostics?.network.isConnected ? styles.valSuccess : styles.valDanger,
+                styles.badge,
+                {
+                  backgroundColor: diagnostics?.network.isConnected
+                    ? BrandTheme.colors.status.successBg
+                    : BrandTheme.colors.status.dangerBg,
+                },
               ]}>
-              {diagnostics?.network.isConnected ? 'ONLINE' : 'OFFLINE'}
-            </Text>
+              <Text
+                style={[
+                  styles.badgeText,
+                  {
+                    color: diagnostics?.network.isConnected
+                      ? BrandTheme.colors.status.success
+                      : BrandTheme.colors.status.danger,
+                  },
+                ]}>
+                {diagnostics?.network.isConnected ? 'ONLINE' : 'OFFLINE'}
+              </Text>
+            </View>
           </View>
         </View>
 
-        {/* Webhook & Queue Status */}
+        {/* 4. Webhook Health & Queue */}
         <View style={styles.card}>
-          <Text style={styles.cardSectionTitle}>WEBHOOK & PERSISTENCE QUEUE</Text>
+          <View style={styles.cardHeader}>
+            <Feather name="activity" size={13} color={BrandTheme.colors.textMuted} />
+            <Text style={styles.cardSectionTitle}>WEBHOOK TELEMETRY & QUEUE</Text>
+          </View>
+
           <View style={styles.row}>
-            <Text style={styles.label}>Configured URL</Text>
+            <Text style={styles.label}>Endpoint URL</Text>
             <Text style={[styles.value, styles.urlText]} numberOfLines={1}>
               {diagnostics?.webhook.webhookUrl || 'Not Configured'}
             </Text>
           </View>
+
           <View style={styles.row}>
             <Text style={styles.label}>Last Successful Sync</Text>
             <Text style={styles.value}>
               {formatTimestamp(diagnostics?.webhook.lastSuccessfulSync)}
             </Text>
           </View>
+
           <View style={styles.row}>
             <Text style={styles.label}>Last Failed Sync</Text>
             <Text style={styles.value}>
               {formatTimestamp(diagnostics?.webhook.lastFailedSync)}
             </Text>
           </View>
+
           {diagnostics?.webhook.lastSyncError && (
             <View style={styles.row}>
               <Text style={styles.label}>Last Error</Text>
-              <Text style={[styles.value, styles.valDanger]} numberOfLines={2}>
+              <Text style={[styles.value, { color: BrandTheme.colors.status.danger }]} numberOfLines={2}>
                 {diagnostics.webhook.lastSyncError}
               </Text>
             </View>
           )}
+
           <View style={styles.queueStatsRow}>
-            <Text style={styles.queueText}>
-              Pending: <Text style={styles.valWarning}>{diagnostics?.syncQueue.pending || 0}</Text>
-            </Text>
-            <Text style={styles.queueText}>
-              Synced: <Text style={styles.valSuccess}>{diagnostics?.syncQueue.synced || 0}</Text>
-            </Text>
-            <Text style={styles.queueText}>
-              Failed: <Text style={styles.valDanger}>{diagnostics?.syncQueue.failed || 0}</Text>
-            </Text>
+            <View style={styles.statBox}>
+              <Text style={styles.statNum}>{diagnostics?.syncQueue.pending || 0}</Text>
+              <Text style={[styles.statLbl, { color: BrandTheme.colors.status.warning }]}>PENDING</Text>
+            </View>
+            <View style={styles.statBox}>
+              <Text style={styles.statNum}>{diagnostics?.syncQueue.synced || 0}</Text>
+              <Text style={[styles.statLbl, { color: BrandTheme.colors.status.success }]}>SYNCED</Text>
+            </View>
+            <View style={styles.statBox}>
+              <Text style={styles.statNum}>{diagnostics?.syncQueue.failed || 0}</Text>
+              <Text style={[styles.statLbl, { color: BrandTheme.colors.status.danger }]}>FAILED</Text>
+            </View>
           </View>
         </View>
 
-        {/* Diagnostic Actions */}
+        {/* 5. Diagnostic Action Tools */}
         <View style={styles.actionsContainer}>
-          <Text style={styles.actionsHeader}>DIAGNOSTIC ACTIONS</Text>
+          <Text style={styles.actionsHeader}>DIAGNOSTIC CONTROLS</Text>
 
           <TouchableOpacity
             style={styles.actionButton}
             onPress={handleSendTestEvent}
             disabled={actionLoading === 'send_test'}>
             {actionLoading === 'send_test' ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={BrandTheme.colors.primaryForeground} />
             ) : (
-              <Text style={styles.actionButtonText}>Send Test Event</Text>
+              <>
+                <Feather name="send" size={13} color={BrandTheme.colors.primaryForeground} />
+                <Text style={styles.actionButtonText}>Trigger Test Event</Text>
+              </>
             )}
           </TouchableOpacity>
 
@@ -305,9 +447,12 @@ export default function DiagnosticsScreen() {
             onPress={handleTestWebhook}
             disabled={actionLoading === 'test_webhook'}>
             {actionLoading === 'test_webhook' ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={BrandTheme.colors.primaryForeground} />
             ) : (
-              <Text style={styles.actionButtonText}>Test Webhook Ping</Text>
+              <>
+                <Feather name="globe" size={13} color={BrandTheme.colors.primaryForeground} />
+                <Text style={styles.actionButtonText}>Test Webhook Endpoint</Text>
+              </>
             )}
           </TouchableOpacity>
 
@@ -316,22 +461,27 @@ export default function DiagnosticsScreen() {
             onPress={handleRetryQueue}
             disabled={actionLoading === 'retry'}>
             {actionLoading === 'retry' ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={BrandTheme.colors.primaryForeground} />
             ) : (
-              <Text style={styles.actionButtonText}>Retry Failed Queue</Text>
+              <>
+                <Feather name="rotate-cw" size={13} color={BrandTheme.colors.primaryForeground} />
+                <Text style={styles.actionButtonText}>Retry Background Queue</Text>
+              </>
             )}
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.actionButton, styles.btnOutline]}
             onPress={handleOpenBatterySettings}>
+            <Feather name="settings" size={13} color={BrandTheme.colors.textPrimary} />
             <Text style={styles.btnOutlineText}>Open Android Battery Settings</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.actionButton, styles.btnDanger]}
             onPress={handleClearHistory}>
-            <Text style={styles.btnDangerText}>Clear Event History</Text>
+            <Feather name="trash-2" size={13} color={BrandTheme.colors.status.danger} />
+            <Text style={styles.btnDangerText}>Clear SQLite Event Database</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -342,146 +492,164 @@ export default function DiagnosticsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#020617',
+    backgroundColor: BrandTheme.colors.background,
   },
   container: {
     flex: 1,
-    backgroundColor: '#020617',
+    backgroundColor: BrandTheme.colors.background,
   },
   contentContainer: {
     padding: 16,
-    paddingBottom: 50,
+    paddingBottom: 48,
   },
   header: {
     marginBottom: 16,
-    marginTop: 6,
+    marginTop: 4,
   },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '900',
-    color: '#F8FAFC',
-    letterSpacing: 1,
+    color: BrandTheme.colors.textPrimary,
+    letterSpacing: -0.4,
   },
   headerSubtitle: {
-    fontSize: 12,
-    color: '#64748B',
-    fontWeight: '600',
+    fontSize: 11.5,
+    color: BrandTheme.colors.textMuted,
+    fontWeight: '500',
+    marginTop: 2,
   },
   actionBanner: {
-    backgroundColor: 'rgba(59, 130, 246, 0.15)',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 16,
+    backgroundColor: BrandTheme.colors.status.infoBg,
+    padding: 11,
+    borderRadius: BrandTheme.radius.md,
+    marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#2563EB',
+    borderColor: BrandTheme.colors.status.infoBorder,
   },
   actionBannerText: {
-    color: '#93C5FD',
-    fontSize: 13,
+    color: BrandTheme.colors.status.info,
+    fontSize: 12,
     fontWeight: '600',
   },
   card: {
-    backgroundColor: '#0F172A',
-    borderRadius: 14,
+    backgroundColor: BrandTheme.colors.surface,
+    borderRadius: BrandTheme.radius.lg,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: BrandTheme.colors.border,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 12,
   },
   cardSectionTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#64748B',
-    letterSpacing: 1.2,
-    marginBottom: 12,
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: BrandTheme.colors.textMuted,
+    letterSpacing: 0.8,
   },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(30, 41, 59, 0.5)',
+    borderBottomColor: BrandTheme.colors.borderSubtle,
   },
   label: {
-    fontSize: 13,
-    color: '#94A3B8',
+    fontSize: 12.5,
+    color: BrandTheme.colors.textSecondary,
     fontWeight: '500',
   },
   value: {
-    fontSize: 13,
-    color: '#E2E8F0',
+    fontSize: 12.5,
+    color: BrandTheme.colors.textPrimary,
     fontWeight: '600',
   },
-  valueBold: {
-    fontSize: 12,
+  badge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: BrandTheme.radius.sm,
+  },
+  badgeText: {
+    fontSize: 9.5,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   urlText: {
     maxWidth: 200,
-  },
-  valSuccess: {
-    color: '#34D399',
-  },
-  valWarning: {
-    color: '#FBBF24',
-  },
-  valDanger: {
-    color: '#F87171',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 11.5,
   },
   queueStatsRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     marginTop: 12,
-    paddingTop: 8,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: BrandTheme.colors.borderSubtle,
   },
-  queueText: {
-    fontSize: 13,
-    color: '#94A3B8',
-    fontWeight: '600',
+  statBox: {
+    alignItems: 'center',
+  },
+  statNum: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: BrandTheme.colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  statLbl: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    marginTop: 1,
   },
   actionsContainer: {
-    marginTop: 10,
-    gap: 10,
+    marginTop: 4,
+    gap: 8,
   },
   actionsHeader: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#64748B',
-    letterSpacing: 1.2,
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: BrandTheme.colors.textMuted,
+    letterSpacing: 0.8,
     marginBottom: 4,
   },
   actionButton: {
-    backgroundColor: '#2563EB',
-    paddingVertical: 12,
-    borderRadius: 10,
+    backgroundColor: BrandTheme.colors.primary,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+    borderRadius: BrandTheme.radius.md,
   },
   actionButtonText: {
-    color: '#FFFFFF',
+    color: BrandTheme.colors.primaryForeground,
     fontWeight: '700',
-    fontSize: 14,
+    fontSize: 12.5,
   },
   btnOutline: {
-    backgroundColor: '#1E293B',
+    backgroundColor: BrandTheme.colors.surface,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: BrandTheme.colors.borderStrong,
   },
   btnOutlineText: {
-    color: '#E2E8F0',
+    color: BrandTheme.colors.textPrimary,
     fontWeight: '600',
-    fontSize: 14,
+    fontSize: 12.5,
   },
   btnDanger: {
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+    backgroundColor: BrandTheme.colors.status.dangerBg,
     borderWidth: 1,
-    borderColor: '#DC2626',
+    borderColor: BrandTheme.colors.status.dangerBorder,
   },
   btnDangerText: {
-    color: '#F87171',
+    color: BrandTheme.colors.status.danger,
     fontWeight: '700',
-    fontSize: 14,
+    fontSize: 12.5,
   },
 });
