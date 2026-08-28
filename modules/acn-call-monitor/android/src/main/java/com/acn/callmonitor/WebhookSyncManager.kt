@@ -171,11 +171,11 @@ class WebhookSyncManager private constructor(private val context: Context) {
     }
 
     /**
-     * Tests webhook endpoint with a diagnostic payload.
+     * Tests webhook endpoint with a diagnostic payload synchronously.
      */
-    suspend fun testWebhook(url: String, token: String?): Map<String, Any?> = withContext(Dispatchers.IO) {
+    fun testWebhook(url: String, token: String?): Map<String, Any?> {
         if (url.isBlank() || !url.startsWith("https://", ignoreCase = true)) {
-            return@withContext mapOf(
+            return mapOf(
                 "success" to false,
                 "statusCode" to 0,
                 "message" to "URL must start with https://",
@@ -204,7 +204,7 @@ class WebhookSyncManager private constructor(private val context: Context) {
             requestBuilder.header("Authorization", "Bearer $token")
         }
 
-        try {
+        return try {
             val response = httpClient.newCall(requestBuilder.build()).execute()
             response.use { res ->
                 val resBody = res.body?.string()?.take(500)

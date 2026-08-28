@@ -76,9 +76,7 @@ class ACNCallMonitorModule : Module() {
         }
 
         AsyncFunction("getPermissionsStatus") {
-            val diag = DiagnosticsHelper.getDiagnostics(context)
-            @Suppress("UNCHECKED_CAST")
-            diag["permissions"] as? Map<String, Boolean> ?: emptyMap()
+            DiagnosticsHelper.getPermissionsStatus(context)
         }
 
         AsyncFunction("getWebhookConfig") {

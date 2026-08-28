@@ -1,6 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    package="com.acn.callmonitor">
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Essential Call Monitoring & Log Permissions -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
@@ -21,7 +20,7 @@
 
     <application>
         <receiver
-            android:name=".CallStateReceiver"
+            android:name="com.acn.callmonitor.CallStateReceiver"
             android:enabled="true"
             android:exported="true"
             android:directBootAware="true">

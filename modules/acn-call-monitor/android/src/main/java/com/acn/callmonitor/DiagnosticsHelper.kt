@@ -14,11 +14,8 @@ import androidx.core.content.ContextCompat
 
 object DiagnosticsHelper {
 
-    fun getDiagnostics(context: Context): Map<String, Any?> {
+    fun getPermissionsStatus(context: Context): Map<String, Boolean> {
         val appContext = context.applicationContext
-        val prefs = PreferencesManager.getInstance(appContext)
-        val db = CallEventDatabase.getInstance(appContext)
-
         val hasPhoneState = ContextCompat.checkSelfPermission(
             appContext,
             Manifest.permission.READ_PHONE_STATE
@@ -47,13 +44,24 @@ object DiagnosticsHelper {
             true
         }
 
-        val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        val isBatteryOptimized = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && powerManager != null) {
-            powerManager.isIgnoringBatteryOptimizations(appContext.packageName)
-        } else {
-            true
-        }
+        return mapOf(
+            "readPhoneState" to hasPhoneState,
+            "readCallLog" to hasCallLog,
+            "readPhoneNumbers" to hasPhoneNumbers,
+            "postNotifications" to hasPostNotifications
+        )
+    }
 
+    fun getDiagnostics(context: Context): Map<String, Any?> {
+        val appContext = context.applicationContext
+        val prefs = PreferencesManager.getInstance(appContext)
+        val db = CallEventDatabase.getInstance(appContext)
+        val perms = getPermissionsStatus(context)
+
+        val hasPhoneState = perms["readPhoneState"] == true
+        val hasCallLog = perms["readCallLog"] == true
+
+        val isBatteryOptimized = isBatteryOptimizationIgnored(appContext)
         val isNetworkConnected = checkNetworkConnected(appContext)
         val syncCounts = db.getSyncCounts()
 
@@ -66,12 +74,7 @@ object DiagnosticsHelper {
             "brand" to Build.BRAND,
             "isMonitoringActive" to (prefs.isMonitoringEnabled && hasPhoneState && hasCallLog),
             "isMonitoringEnabled" to prefs.isMonitoringEnabled,
-            "permissions" to mapOf(
-                "readPhoneState" to hasPhoneState,
-                "readCallLog" to hasCallLog,
-                "readPhoneNumbers" to hasPhoneNumbers,
-                "postNotifications" to hasPostNotifications
-            ),
+            "permissions" to perms,
             "batteryOptimization" to mapOf(
                 "isIgnored" to isBatteryOptimized
             ),
