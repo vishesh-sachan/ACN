@@ -17,6 +17,7 @@ class CallLogReconciler(private val context: Context) {
 
     private val db = CallEventDatabase.getInstance(context)
     private val syncManager = WebhookSyncManager.getInstance(context)
+    private val prefs = PreferencesManager.getInstance(context)
     private val scope = CoroutineScope(Dispatchers.IO)
 
     /**
@@ -169,6 +170,11 @@ class CallLogReconciler(private val context: Context) {
             simSlot = simSlot,
             source = "android"
         )
+
+        // If monitoring is disabled (paused), discard event completely without saving to SQLite
+        if (!prefs.isMonitoringEnabled) {
+            return@withContext
+        }
 
         // Insert into SQLite database (durable FIFO queue)
         val rowId = db.insertEvent(callEvent, "PENDING")

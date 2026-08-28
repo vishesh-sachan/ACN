@@ -31,6 +31,10 @@ class CallStateManager private constructor(private val context: Context) {
      */
     fun onPhoneStateChanged(stateString: String?, incomingNumber: String?, slotId: Int = -1) {
         if (stateString.isNullOrBlank()) return
+        if (!prefs.isMonitoringEnabled) {
+            currentSession = null
+            return
+        }
 
         lock.withLock {
             val now = System.currentTimeMillis()
@@ -61,6 +65,7 @@ class CallStateManager private constructor(private val context: Context) {
      * Handles outgoing number if captured via legacy broadcast.
      */
     fun onOutgoingCallInitiated(outgoingNumber: String?, slotId: Int = -1) {
+        if (!prefs.isMonitoringEnabled) return
         lock.withLock {
             val session = currentSession ?: CallSession().also { currentSession = it }
             session.direction = "outbound"
