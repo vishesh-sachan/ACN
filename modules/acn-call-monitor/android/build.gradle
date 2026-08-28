@@ -11,7 +11,7 @@ def getExtOrDefault(name, defaultValue) {
 }
 
 android {
-  namespace "com.acn.callmonitor"
+  namespace "com.acn.callmonitor.nativemodule"
   compileSdk getExtOrDefault('compileSdkVersion', 36)
 
   defaultConfig {
