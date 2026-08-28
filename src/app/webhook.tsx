@@ -587,24 +587,48 @@ Route::post('/webhook/calls', function (Request $request) {
 
               <View style={[styles.paramsTable, { backgroundColor: theme.surfaceSubdued }]}>
                 <View style={styles.paramRow}>
+                  <Text style={[styles.paramName, { color: theme.textPrimary }]}>eventId</Text>
+                  <Text style={[styles.paramDesc, { color: theme.textMuted }]}>Unique UUID for event deduplication</Text>
+                </View>
+                <View style={styles.paramRow}>
+                  <Text style={[styles.paramName, { color: theme.textPrimary }]}>eventType</Text>
+                  <Text style={[styles.paramDesc, { color: theme.textMuted }]}>incoming_answered, incoming_missed, outgoing_answered...</Text>
+                </View>
+                <View style={styles.paramRow}>
+                  <Text style={[styles.paramName, { color: theme.textPrimary }]}>direction</Text>
+                  <Text style={[styles.paramDesc, { color: theme.textMuted }]}>"inbound" | "outbound"</Text>
+                </View>
+                <View style={styles.paramRow}>
                   <Text style={[styles.paramName, { color: theme.textPrimary }]}>remotePhoneNumber</Text>
                   <Text style={[styles.paramDesc, { color: theme.textMuted }]}>Customer / client phone number</Text>
                 </View>
                 <View style={styles.paramRow}>
                   <Text style={[styles.paramName, { color: theme.textPrimary }]}>monitoredPhoneNumber</Text>
-                  <Text style={[styles.paramDesc, { color: theme.textMuted }]}>Your device SIM number</Text>
+                  <Text style={[styles.paramDesc, { color: theme.textMuted }]}>Your device SIM phone number</Text>
                 </View>
                 <View style={styles.paramRow}>
                   <Text style={[styles.paramName, { color: theme.textPrimary }]}>simSlot</Text>
                   <Text style={[styles.paramDesc, { color: theme.textMuted }]}>0 for SIM 1, 1 for SIM 2</Text>
                 </View>
                 <View style={styles.paramRow}>
+                  <Text style={[styles.paramName, { color: theme.textPrimary }]}>simCarrier</Text>
+                  <Text style={[styles.paramDesc, { color: theme.textMuted }]}>Carrier network name (e.g. Airtel, Jio)</Text>
+                </View>
+                <View style={styles.paramRow}>
+                  <Text style={[styles.paramName, { color: theme.textPrimary }]}>simDisplayName</Text>
+                  <Text style={[styles.paramDesc, { color: theme.textMuted }]}>SIM display label (e.g. "SIM 1", "SIM 2")</Text>
+                </View>
+                <View style={styles.paramRow}>
+                  <Text style={[styles.paramName, { color: theme.textPrimary }]}>timestamp</Text>
+                  <Text style={[styles.paramDesc, { color: theme.textMuted }]}>UTC ISO-8601 call start timestamp</Text>
+                </View>
+                <View style={styles.paramRow}>
                   <Text style={[styles.paramName, { color: theme.textPrimary }]}>durationSeconds</Text>
-                  <Text style={[styles.paramDesc, { color: theme.textMuted }]}>Duration of call (0 if missed)</Text>
+                  <Text style={[styles.paramDesc, { color: theme.textMuted }]}>Exact call duration (0 if missed)</Text>
                 </View>
                 <View style={[styles.paramRow, { borderBottomWidth: 0 }]}>
-                  <Text style={[styles.paramName, { color: theme.textPrimary }]}>eventType</Text>
-                  <Text style={[styles.paramDesc, { color: theme.textMuted }]}>incoming_answered, incoming_missed, etc.</Text>
+                  <Text style={[styles.paramName, { color: theme.textPrimary }]}>source</Text>
+                  <Text style={[styles.paramDesc, { color: theme.textMuted }]}>Origin platform ("android")</Text>
                 </View>
               </View>
             </View>

@@ -16,7 +16,7 @@ data class CallEvent(
     val phoneNumber: String, // Remote customer phone number
     val remotePhoneNumber: String = phoneNumber,
     val monitoredPhoneNumber: String? = null, // The device's own SIM number that handled the call
-    val timestamp: String, // ISO-8601 formatted with timezone offset (e.g. 2026-08-27T21:30:00+05:30)
+    val timestamp: String, // ISO-8601 formatted with timezone offset (e.g. 2026-08-28T09:30:15.000Z)
     val durationSeconds: Int, // Duration of call in seconds
     val simSlot: Int = 0, // 0 for SIM 1, 1 for SIM 2
     val simCarrier: String? = null, // e.g. Jio, Airtel, Verizon
@@ -34,18 +34,12 @@ data class CallEvent(
         json.put("phoneNumber", phoneNumber)
         
         // Monitored device SIM number
-        if (!monitoredPhoneNumber.isNullOrBlank()) {
-            json.put("monitoredPhoneNumber", monitoredPhoneNumber)
-        }
+        json.put("monitoredPhoneNumber", if (!monitoredPhoneNumber.isNullOrBlank()) monitoredPhoneNumber else JSONObject.NULL)
         
         // SIM Metadata
         json.put("simSlot", simSlot)
-        if (!simCarrier.isNullOrBlank()) {
-            json.put("simCarrier", simCarrier)
-        }
-        if (!simDisplayName.isNullOrBlank()) {
-            json.put("simDisplayName", simDisplayName)
-        }
+        json.put("simCarrier", if (!simCarrier.isNullOrBlank()) simCarrier else JSONObject.NULL)
+        json.put("simDisplayName", if (!simDisplayName.isNullOrBlank()) simDisplayName else "SIM ${simSlot + 1}")
 
         json.put("timestamp", timestamp)
         json.put("durationSeconds", durationSeconds)
@@ -60,7 +54,7 @@ data class CallEvent(
     companion object {
         fun formatIso8601(epochMs: Long): String {
             val date = Date(epochMs)
-            val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.getDefault())
+            val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.getDefault())
             return sdf.format(date)
         }
 
@@ -73,11 +67,11 @@ data class CallEvent(
                 direction = json.optString("direction", "inbound"),
                 phoneNumber = rawPhone,
                 remotePhoneNumber = rawPhone,
-                monitoredPhoneNumber = json.optString("monitoredPhoneNumber").takeIf { it.isNotBlank() },
+                monitoredPhoneNumber = if (json.isNull("monitoredPhoneNumber")) null else json.optString("monitoredPhoneNumber").takeIf { it.isNotBlank() },
                 timestamp = json.optString("timestamp", formatIso8601(System.currentTimeMillis())),
                 durationSeconds = json.optInt("durationSeconds", 0),
                 simSlot = slot,
-                simCarrier = json.optString("simCarrier").takeIf { it.isNotBlank() },
+                simCarrier = if (json.isNull("simCarrier")) null else json.optString("simCarrier").takeIf { it.isNotBlank() },
                 simDisplayName = json.optString("simDisplayName", "SIM ${slot + 1}"),
                 source = json.optString("source", "android")
             )
