@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   RefreshControl,
   ScrollView,
@@ -9,17 +9,18 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme, type ThemeMode } from '@/context/ThemeContext';
 import { BrandTheme } from '@/constants/theme';
 import { CallMonitorService } from '@/services/callMonitorService';
 import { SettingsStorage, type MonitoredSimSetting } from '@/services/settingsStorage';
 import { SetupWizardModal } from '@/components/SetupWizardModal';
-import { WebhookConfigModal } from '@/components/WebhookConfigModal';
 import { ConfirmationModal } from '@/components/ConfirmationModal';
 import type { DiagnosticsData } from 'acn-call-monitor';
 
 export default function SettingsScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { theme, mode, setMode, isDark } = useAppTheme();
 
@@ -29,7 +30,6 @@ export default function SettingsScreen() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
   const [setupWizardStep, setSetupWizardStep] = useState(1);
-  const [showWebhookModal, setShowWebhookModal] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -49,9 +49,11 @@ export default function SettingsScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
 
   const handleSelectSim = async (sim: MonitoredSimSetting) => {
     setMonitoredSim(sim);
@@ -157,7 +159,7 @@ export default function SettingsScreen() {
           </View>
         )}
 
-        {/* 1. Webhook Destination (Single Clean Row) */}
+        {/* 1. Webhook Destination (Navigates to dedicated Webhook page) */}
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.cardHeader}>
             <Feather name="globe" size={13} color={theme.textMuted} />
@@ -166,7 +168,7 @@ export default function SettingsScreen() {
 
           <TouchableOpacity
             activeOpacity={0.7}
-            onPress={() => setShowWebhookModal(true)}
+            onPress={() => router.push('/webhook')}
             style={[styles.webhookRow, { backgroundColor: theme.surfaceSubdued }]}>
             <View style={styles.webhookRowInfo}>
               <View style={styles.webhookBadgeRow}>
@@ -187,12 +189,12 @@ export default function SettingsScreen() {
               <Text
                 style={[styles.webhookUrlText, { color: theme.textPrimary }]}
                 numberOfLines={1}>
-                {diagnostics?.webhook.webhookUrl || 'Tap to configure HTTPS endpoint & verify handshake'}
+                {diagnostics?.webhook.webhookUrl || 'Tap to configure HTTPS endpoint & verify'}
               </Text>
             </View>
 
             <View style={[styles.editIconCircle, { backgroundColor: theme.surface }]}>
-              <Feather name="edit-2" size={13} color={theme.textPrimary} />
+              <Feather name="chevron-right" size={15} color={theme.textPrimary} />
             </View>
           </TouchableOpacity>
         </View>
@@ -394,18 +396,6 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
 
-      {/* Dedicated Webhook Configuration & Docs Modal */}
-      {diagnostics && (
-        <WebhookConfigModal
-          visible={showWebhookModal}
-          currentConfig={diagnostics.webhook}
-          onClose={() => setShowWebhookModal(false)}
-          onSaved={() => {
-            loadData();
-          }}
-        />
-      )}
-
       {/* Guided Setup Wizard Modal */}
       {diagnostics && (
         <SetupWizardModal
@@ -541,8 +531,8 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   editIconCircle: {
-    width: 32,
-    height: 32,
+    width: 30,
+    height: 30,
     borderRadius: BrandTheme.radius.full,
     alignItems: 'center',
     justifyContent: 'center',

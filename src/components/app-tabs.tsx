@@ -85,6 +85,13 @@ export default function AppTabs() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="webhook"
+        options={{
+          href: null,
+          tabBarStyle: { display: 'none' },
+        }}
+      />
     </Tabs>
   );
 }
