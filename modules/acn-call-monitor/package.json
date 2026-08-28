@@ -1,0 +1,25 @@
+{
+  "name": "acn-call-monitor",
+  "version": "1.0.0",
+  "description": "Native Android Call Monitoring module for ACN",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "build": "expo-module build",
+    "clean": "expo-module clean",
+    "lint": "expo-module lint",
+    "test": "expo-module test"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "acn-call-monitor"
+  ],
+  "author": "",
+  "license": "MIT",
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  }
+}

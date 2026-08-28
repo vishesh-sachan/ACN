@@ -1,0 +1,263 @@
+package com.acn.callmonitor
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
+
+/**
+ * Thread-safe SQLite Manager for local durable Call Event queuing.
+ */
+class CallEventDatabase private constructor(context: Context) {
+
+    private val dbHelper = CallEventDbHelper(context)
+    private val lock = ReentrantLock()
+
+    companion object {
+        @Volatile
+        private var INSTANCE: CallEventDatabase? = null
+
+        fun getInstance(context: Context): CallEventDatabase {
+            return INSTANCE ?: synchronized(this) {
+                INSTANCE ?: CallEventDatabase(context.applicationContext).also { INSTANCE = it }
+            }
+        }
+    }
+
+    /**
+     * Inserts a new CallEvent. Returns the new row ID, or -1 if failed or duplicate.
+     */
+    fun insertEvent(event: CallEvent, initialSyncStatus: String = "PENDING"): Long {
+        lock.withLock {
+            val db = dbHelper.writableDatabase
+            return try {
+                val values = ContentValues().apply {
+                    put(CallEventDbHelper.COLUMN_EVENT_ID, event.eventId)
+                    put(CallEventDbHelper.COLUMN_EVENT_TYPE, event.eventType)
+                    put(CallEventDbHelper.COLUMN_DIRECTION, event.direction)
+                    put(CallEventDbHelper.COLUMN_PHONE_NUMBER, event.phoneNumber)
+                    put(CallEventDbHelper.COLUMN_TIMESTAMP, event.timestamp)
+                    put(CallEventDbHelper.COLUMN_DURATION_SECONDS, event.durationSeconds)
+                    put(CallEventDbHelper.COLUMN_SOURCE, event.source)
+                    put(CallEventDbHelper.COLUMN_CREATED_AT, System.currentTimeMillis())
+                    put(CallEventDbHelper.COLUMN_SYNC_STATUS, initialSyncStatus)
+                    put(CallEventDbHelper.COLUMN_RETRY_COUNT, 0)
+                    put(CallEventDbHelper.COLUMN_PAYLOAD_JSON, event.toJsonString())
+                }
+                db.insertWithOnConflict(
+                    CallEventDbHelper.TABLE_CALL_EVENTS,
+                    null,
+                    values,
+                    SQLiteDatabase.CONFLICT_IGNORE
+                )
+            } catch (e: Exception) {
+                -1L
+            }
+        }
+    }
+
+    /**
+     * Checks whether an event for the given phone number and time window already exists.
+     */
+    fun hasRecentEvent(phoneNumber: String, createdWindowMs: Long = 10_000L): Boolean {
+        lock.withLock {
+            val db = dbHelper.readableDatabase
+            val cutoff = System.currentTimeMillis() - createdWindowMs
+            val cursor = db.query(
+                CallEventDbHelper.TABLE_CALL_EVENTS,
+                arrayOf(CallEventDbHelper.COLUMN_ID),
+                "${CallEventDbHelper.COLUMN_PHONE_NUMBER} = ? AND ${CallEventDbHelper.COLUMN_CREATED_AT} >= ?",
+                arrayOf(phoneNumber, cutoff.toString()),
+                null,
+                null,
+                null,
+                "1"
+            )
+            return cursor.use { it.moveToFirst() }
+        }
+    }
+
+    /**
+     * Fetches recent events in reverse chronological order.
+     */
+    fun getRecentEvents(limit: Int = 50): List<CallEventRecord> {
+        lock.withLock {
+            val list = mutableListOf<CallEventRecord>()
+            val db = dbHelper.readableDatabase
+            val cursor = db.query(
+                CallEventDbHelper.TABLE_CALL_EVENTS,
+                null,
+                null,
+                null,
+                null,
+                null,
+                "${CallEventDbHelper.COLUMN_CREATED_AT} DESC",
+                limit.toString()
+            )
+            cursor.use {
+                while (it.moveToNext()) {
+                    list.add(cursorToRecord(it))
+                }
+            }
+            return list
+        }
+    }
+
+    /**
+     * Fetches all events that are either PENDING or FAILED for background retry.
+     */
+    fun getPendingAndFailedEvents(limit: Int = 100): List<CallEventRecord> {
+        lock.withLock {
+            val list = mutableListOf<CallEventRecord>()
+            val db = dbHelper.readableDatabase
+            val cursor = db.query(
+                CallEventDbHelper.TABLE_CALL_EVENTS,
+                null,
+                "${CallEventDbHelper.COLUMN_SYNC_STATUS} IN ('PENDING', 'FAILED')",
+                null,
+                null,
+                null,
+                "${CallEventDbHelper.COLUMN_CREATED_AT} ASC",
+                limit.toString()
+            )
+            cursor.use {
+                while (it.moveToNext()) {
+                    list.add(cursorToRecord(it))
+                }
+            }
+            return list
+        }
+    }
+
+    /**
+     * Updates synchronization status for an event.
+     */
+    fun updateSyncStatus(
+        eventId: String,
+        status: String, // PENDING, SYNCING, SYNCED, FAILED
+        errorMessage: String? = null,
+        incrementRetry: Boolean = false
+    ): Boolean {
+        lock.withLock {
+            val db = dbHelper.writableDatabase
+            return try {
+                val values = ContentValues().apply {
+                    put(CallEventDbHelper.COLUMN_SYNC_STATUS, status)
+                    put(CallEventDbHelper.COLUMN_LAST_ATTEMPT_AT, System.currentTimeMillis())
+                    if (errorMessage != null) {
+                        put(CallEventDbHelper.COLUMN_ERROR_MESSAGE, errorMessage)
+                    }
+                }
+                if (incrementRetry) {
+                    db.execSQL(
+                        "UPDATE ${CallEventDbHelper.TABLE_CALL_EVENTS} SET ${CallEventDbHelper.COLUMN_RETRY_COUNT} = ${CallEventDbHelper.COLUMN_RETRY_COUNT} + 1 WHERE ${CallEventDbHelper.COLUMN_EVENT_ID} = ?",
+                        arrayOf(eventId)
+                    )
+                }
+                val rows = db.update(
+                    CallEventDbHelper.TABLE_CALL_EVENTS,
+                    values,
+                    "${CallEventDbHelper.COLUMN_EVENT_ID} = ?",
+                    arrayOf(eventId)
+                )
+                rows > 0
+            } catch (e: Exception) {
+                false
+            }
+        }
+    }
+
+    /**
+     * Resets all FAILED events back to PENDING for manual retry.
+     */
+    fun resetFailedToPending(): Int {
+        lock.withLock {
+            val db = dbHelper.writableDatabase
+            return try {
+                val values = ContentValues().apply {
+                    put(CallEventDbHelper.COLUMN_SYNC_STATUS, "PENDING")
+                    put(CallEventDbHelper.COLUMN_ERROR_MESSAGE, null as String?)
+                }
+                db.update(
+                    CallEventDbHelper.TABLE_CALL_EVENTS,
+                    values,
+                    "${CallEventDbHelper.COLUMN_SYNC_STATUS} = 'FAILED'",
+                    null
+                )
+            } catch (e: Exception) {
+                0
+            }
+        }
+    }
+
+    /**
+     * Fetches current aggregate sync metrics.
+     */
+    fun getSyncCounts(): SyncCounts {
+        lock.withLock {
+            val db = dbHelper.readableDatabase
+            var pending = 0
+            var synced = 0
+            var failed = 0
+            var total = 0
+
+            val query = """
+                SELECT ${CallEventDbHelper.COLUMN_SYNC_STATUS}, COUNT(*) 
+                FROM ${CallEventDbHelper.TABLE_CALL_EVENTS} 
+                GROUP BY ${CallEventDbHelper.COLUMN_SYNC_STATUS}
+            """.trimIndent()
+
+            val cursor = db.rawQuery(query, null)
+            cursor.use {
+                val statusCol = 0
+                val countCol = 1
+                while (it.moveToNext()) {
+                    val status = it.getString(statusCol)
+                    val count = it.getInt(countCol)
+                    total += count
+                    when (status) {
+                        "PENDING", "SYNCING" -> pending += count
+                        "SYNCED" -> synced += count
+                        "FAILED" -> failed += count
+                    }
+                }
+            }
+            return SyncCounts(pending = pending, synced = synced, failed = failed, total = total)
+        }
+    }
+
+    /**
+     * Clears all recorded events.
+     */
+    fun clearAllEvents(): Int {
+        lock.withLock {
+            val db = dbHelper.writableDatabase
+            return try {
+                db.delete(CallEventDbHelper.TABLE_CALL_EVENTS, null, null)
+            } catch (e: Exception) {
+                0
+            }
+        }
+    }
+
+    private fun cursorToRecord(cursor: Cursor): CallEventRecord {
+        return CallEventRecord(
+            id = cursor.getLong(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_ID)),
+            eventId = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_EVENT_ID)),
+            eventType = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_EVENT_TYPE)),
+            direction = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_DIRECTION)),
+            phoneNumber = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_PHONE_NUMBER)),
+            timestamp = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_TIMESTAMP)),
+            durationSeconds = cursor.getInt(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_DURATION_SECONDS)),
+            source = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_SOURCE)),
+            createdAt = cursor.getLong(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_CREATED_AT)),
+            syncStatus = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_SYNC_STATUS)),
+            retryCount = cursor.getInt(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_RETRY_COUNT)),
+            lastAttemptAt = if (cursor.isNull(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_LAST_ATTEMPT_AT))) null else cursor.getLong(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_LAST_ATTEMPT_AT)),
+            errorMessage = if (cursor.isNull(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_ERROR_MESSAGE))) null else cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_ERROR_MESSAGE)),
+            payloadJson = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_PAYLOAD_JSON))
+        )
+    }
+}

@@ -1,0 +1,234 @@
+package com.acn.callmonitor
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+class WebhookSyncManager private constructor(private val context: Context) {
+
+    private val db = CallEventDatabase.getInstance(context)
+    private val prefs = PreferencesManager.getInstance(context)
+    private val scope = CoroutineScope(Dispatchers.IO)
+
+    private val httpClient: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .writeTimeout(15, TimeUnit.SECONDS)
+        .build()
+
+    companion object {
+        private const val JSON_MEDIA_TYPE = "application/json; charset=utf-8"
+        private const val WORK_NAME_SYNC = "acn_webhook_sync_work"
+
+        @Volatile
+        private var INSTANCE: WebhookSyncManager? = null
+
+        fun getInstance(context: Context): WebhookSyncManager {
+            return INSTANCE ?: synchronized(this) {
+                INSTANCE ?: WebhookSyncManager(context.applicationContext).also { INSTANCE = it }
+            }
+        }
+
+        var onEventSyncedListener: ((CallEvent, Boolean) -> Unit)? = null
+    }
+
+    /**
+     * Attempts to send a single CallEvent to the configured webhook immediately.
+     */
+    fun syncEventAsync(event: CallEvent) {
+        scope.launch {
+            syncEvent(event)
+        }
+    }
+
+    suspend fun syncEvent(event: CallEvent): Boolean = withContext(Dispatchers.IO) {
+        val webhookUrl = prefs.webhookUrl
+        if (webhookUrl.isNullOrBlank() || !webhookUrl.startsWith("https://", ignoreCase = true)) {
+            db.updateSyncStatus(event.eventId, "PENDING", "Webhook URL not configured or not HTTPS")
+            return@withContext false
+        }
+
+        if (!prefs.isMonitoringEnabled) {
+            db.updateSyncStatus(event.eventId, "PENDING", "Monitoring is currently paused")
+            return@withContext false
+        }
+
+        if (!isNetworkAvailable()) {
+            db.updateSyncStatus(event.eventId, "PENDING", "No internet connection available")
+            scheduleBackgroundSync()
+            return@withContext false
+        }
+
+        db.updateSyncStatus(event.eventId, "SYNCING")
+
+        val authToken = prefs.authToken
+        val mediaType = JSON_MEDIA_TYPE.toMediaType()
+        val body = event.toJsonString().toRequestBody(mediaType)
+
+        val requestBuilder = Request.Builder()
+            .url(webhookUrl)
+            .post(body)
+            .header("Content-Type", "application/json")
+            .header("User-Agent", "ACN-Android/1.0")
+            .header("X-ACN-Event-ID", event.eventId)
+
+        if (!authToken.isNullOrBlank()) {
+            requestBuilder.header("Authorization", "Bearer $authToken")
+        }
+
+        try {
+            val response = httpClient.newCall(requestBuilder.build()).execute()
+            response.use { res ->
+                if (res.isSuccessful) {
+                    db.updateSyncStatus(event.eventId, "SYNCED")
+                    prefs.lastSuccessfulSync = System.currentTimeMillis()
+                    prefs.lastSyncError = null
+                    onEventSyncedListener?.invoke(event, true)
+                    true
+                } else {
+                    val errorMsg = "HTTP ${res.code}: ${res.message}"
+                    db.updateSyncStatus(event.eventId, "FAILED", errorMsg, incrementRetry = true)
+                    prefs.lastFailedSync = System.currentTimeMillis()
+                    prefs.lastSyncError = errorMsg
+                    scheduleBackgroundSync()
+                    onEventSyncedListener?.invoke(event, false)
+                    false
+                }
+            }
+        } catch (e: Exception) {
+            val errorMsg = "Network error: ${e.localizedMessage ?: e.javaClass.simpleName}"
+            db.updateSyncStatus(event.eventId, "PENDING", errorMsg, incrementRetry = true)
+            prefs.lastFailedSync = System.currentTimeMillis()
+            prefs.lastSyncError = errorMsg
+            scheduleBackgroundSync()
+            onEventSyncedListener?.invoke(event, false)
+            false
+        }
+    }
+
+    /**
+     * Synchronously processes pending/failed queue.
+     */
+    suspend fun processQueue(): Boolean = withContext(Dispatchers.IO) {
+        val pendingEvents = db.getPendingAndFailedEvents(50)
+        if (pendingEvents.isEmpty()) {
+            return@withContext true
+        }
+
+        var allSucceeded = true
+        for (record in pendingEvents) {
+            try {
+                val json = JSONObject(record.payloadJson)
+                val event = CallEvent.fromJsonObject(json)
+                val success = syncEvent(event)
+                if (!success) {
+                    allSucceeded = false
+                }
+            } catch (e: Exception) {
+                db.updateSyncStatus(record.eventId, "FAILED", "Malformed payload: ${e.message}")
+                allSucceeded = false
+            }
+        }
+        allSucceeded
+    }
+
+    /**
+     * Enqueues WorkManager background sync with NetworkType.CONNECTED constraint.
+     */
+    fun scheduleBackgroundSync() {
+        try {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+
+            val workRequest = OneTimeWorkRequestBuilder<WebhookSyncWorker>()
+                .setConstraints(constraints)
+                .build()
+
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                WORK_NAME_SYNC,
+                ExistingWorkPolicy.KEEP,
+                workRequest
+            )
+        } catch (e: Exception) {
+            // Ignore if WorkManager unavailable
+        }
+    }
+
+    /**
+     * Tests webhook endpoint with a diagnostic payload.
+     */
+    suspend fun testWebhook(url: String, token: String?): Map<String, Any?> = withContext(Dispatchers.IO) {
+        if (url.isBlank() || !url.startsWith("https://", ignoreCase = true)) {
+            return@withContext mapOf(
+                "success" to false,
+                "statusCode" to 0,
+                "message" to "URL must start with https://",
+                "responseBody" to null
+            )
+        }
+
+        val testPayload = JSONObject().apply {
+            put("type", "acn_diagnostic_test")
+            put("timestamp", CallEvent.formatIso8601(System.currentTimeMillis()))
+            put("source", "android")
+            put("message", "ACN Webhook Diagnostic Test Ping")
+        }.toString()
+
+        val mediaType = JSON_MEDIA_TYPE.toMediaType()
+        val body = testPayload.toRequestBody(mediaType)
+
+        val requestBuilder = Request.Builder()
+            .url(url)
+            .post(body)
+            .header("Content-Type", "application/json")
+            .header("User-Agent", "ACN-Android/1.0")
+            .header("X-ACN-Test", "true")
+
+        if (!token.isNullOrBlank()) {
+            requestBuilder.header("Authorization", "Bearer $token")
+        }
+
+        try {
+            val response = httpClient.newCall(requestBuilder.build()).execute()
+            response.use { res ->
+                val resBody = res.body?.string()?.take(500)
+                mapOf(
+                    "success" to res.isSuccessful,
+                    "statusCode" to res.code,
+                    "message" to if (res.isSuccessful) "Webhook test succeeded (HTTP ${res.code})" else "Webhook test returned HTTP ${res.code}",
+                    "responseBody" to resBody
+                )
+            }
+        } catch (e: Exception) {
+            mapOf(
+                "success" to false,
+                "statusCode" to 0,
+                "message" to "Connection failed: ${e.localizedMessage ?: e.javaClass.simpleName}",
+                "responseBody" to null
+            )
+        }
+    }
+
+    private fun isNetworkAvailable(): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+}

@@ -1,180 +1,487 @@
-import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  RefreshControl,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { CallMonitorService } from '@/services/callMonitorService';
+import type { DiagnosticsData } from 'acn-call-monitor';
 
-import { ExternalLink } from '@/components/external-link';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+export default function DiagnosticsScreen() {
+  const [diagnostics, setDiagnostics] = useState<DiagnosticsData | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
 
-export default function TabTwoScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
+  const loadDiagnostics = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const data = await CallMonitorService.getDiagnostics();
+      setDiagnostics(data);
+    } catch (e) {
+      console.warn('Error loading diagnostics:', e);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDiagnostics();
+  }, [loadDiagnostics]);
+
+  const handleSendTestEvent = async () => {
+    setActionLoading('send_test');
+    setActionMessage(null);
+    try {
+      await CallMonitorService.sendTestEvent();
+      setActionMessage('✓ Test call event generated and queued in SQLite');
+      loadDiagnostics();
+    } catch (e: any) {
+      setActionMessage(`✗ Failed: ${e.message}`);
+    } finally {
+      setActionLoading(null);
+    }
   };
-  const theme = useTheme();
 
-  const contentPlatformStyle = Platform.select({
-    android: {
-      paddingTop: insets.top,
-      paddingLeft: insets.left,
-      paddingRight: insets.right,
-      paddingBottom: insets.bottom,
-    },
-    web: {
-      paddingTop: Spacing.six,
-      paddingBottom: Spacing.four,
-    },
-  });
+  const handleTestWebhook = async () => {
+    if (!diagnostics?.webhook.webhookUrl) {
+      Alert.alert('Webhook Not Configured', 'Please enter a webhook URL on the home screen first.');
+      return;
+    }
+    setActionLoading('test_webhook');
+    setActionMessage(null);
+    try {
+      const res = await CallMonitorService.testWebhook(
+        diagnostics.webhook.webhookUrl,
+        diagnostics.webhook.authToken
+      );
+      setActionMessage(
+        res.success ? `✓ Webhook ping succeeded (HTTP ${res.statusCode})` : `✗ Webhook ping failed: ${res.message}`
+      );
+      loadDiagnostics();
+    } catch (e: any) {
+      setActionMessage(`✗ Error: ${e.message}`);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleRetryQueue = async () => {
+    setActionLoading('retry');
+    setActionMessage(null);
+    try {
+      const count = await CallMonitorService.retryFailedEvents();
+      setActionMessage(`✓ Queued ${count} event(s) for immediate background sync`);
+      loadDiagnostics();
+    } catch (e: any) {
+      setActionMessage(`✗ Retry error: ${e.message}`);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleOpenBatterySettings = async () => {
+    await CallMonitorService.openBatteryOptimizationSettings();
+  };
+
+  const handleClearHistory = () => {
+    Alert.alert(
+      'Clear Event History',
+      'This will erase all recorded call events from the local SQLite database.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear All',
+          style: 'destructive',
+          onPress: async () => {
+            await CallMonitorService.clearEventHistory();
+            setActionMessage('✓ Local SQLite call events cleared');
+            loadDiagnostics();
+          },
+        },
+      ]
+    );
+  };
+
+  const formatTimestamp = (epochMs?: number | null) => {
+    if (!epochMs || epochMs <= 0) return 'Never';
+    return new Date(epochMs).toLocaleString();
+  };
 
   return (
-    <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInset={insets}
-      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}>
-      <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
-          </ThemedText>
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.contentContainer}
+        refreshControl={
+          <RefreshControl
+            refreshing={isLoading}
+            onRefresh={loadDiagnostics}
+            tintColor="#38BDF8"
+            colors={['#38BDF8']}
+          />
+        }>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>SYSTEM DIAGNOSTICS</Text>
+          <Text style={styles.headerSubtitle}>Deep inspection of native ACN subsystems</Text>
+        </View>
 
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                />
-              </ThemedView>
-            </Pressable>
-          </ExternalLink>
-        </ThemedView>
+        {actionMessage && (
+          <View style={styles.actionBanner}>
+            <Text style={styles.actionBannerText}>{actionMessage}</Text>
+          </View>
+        )}
 
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
-            </ThemedText>
-            <ThemedText type="small">
-              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+        {/* Device & OS Card */}
+        <View style={styles.card}>
+          <Text style={styles.cardSectionTitle}>DEVICE & RUNTIME</Text>
+          <View style={styles.row}>
+            <Text style={styles.label}>ACN Version</Text>
+            <Text style={styles.value}>{diagnostics?.appVersion || '1.0.0'}</Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>Android Version</Text>
+            <Text style={styles.value}>
+              Android {diagnostics?.androidVersion || 'N/A'} (API {diagnostics?.sdkInt || 'N/A'})
+            </Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>Manufacturer / Model</Text>
+            <Text style={styles.value}>
+              {diagnostics?.manufacturer || 'N/A'} {diagnostics?.model || ''}
+            </Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>Monitoring Engine</Text>
+            <Text
+              style={[
+                styles.valueBold,
+                diagnostics?.isMonitoringActive ? styles.valSuccess : styles.valDanger,
+              ]}>
+              {diagnostics?.isMonitoringActive ? 'ACTIVE' : 'INACTIVE'}
+            </Text>
+          </View>
+        </View>
 
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open the web version,
-                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
-                project.
-              </ThemedText>
-              <Image
-                source={require('@/assets/images/tutorial-web.png')}
-                style={styles.imageTutorial}
-              />
-            </ThemedView>
-          </Collapsible>
+        {/* Android Permissions Breakdown */}
+        <View style={styles.card}>
+          <Text style={styles.cardSectionTitle}>PERMISSIONS STATUS</Text>
+          <View style={styles.row}>
+            <Text style={styles.label}>READ_PHONE_STATE</Text>
+            <Text
+              style={[
+                styles.valueBold,
+                diagnostics?.permissions.readPhoneState ? styles.valSuccess : styles.valDanger,
+              ]}>
+              {diagnostics?.permissions.readPhoneState ? 'GRANTED' : 'DENIED'}
+            </Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>READ_CALL_LOG</Text>
+            <Text
+              style={[
+                styles.valueBold,
+                diagnostics?.permissions.readCallLog ? styles.valSuccess : styles.valDanger,
+              ]}>
+              {diagnostics?.permissions.readCallLog ? 'GRANTED' : 'DENIED'}
+            </Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>READ_PHONE_NUMBERS</Text>
+            <Text
+              style={[
+                styles.valueBold,
+                diagnostics?.permissions.readPhoneNumbers ? styles.valSuccess : styles.valDanger,
+              ]}>
+              {diagnostics?.permissions.readPhoneNumbers ? 'GRANTED' : 'DENIED'}
+            </Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>POST_NOTIFICATIONS</Text>
+            <Text
+              style={[
+                styles.valueBold,
+                diagnostics?.permissions.postNotifications ? styles.valSuccess : styles.valWarning,
+              ]}>
+              {diagnostics?.permissions.postNotifications ? 'GRANTED' : 'DENIED'}
+            </Text>
+          </View>
+        </View>
 
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
-              screen densities.
-            </ThemedText>
-            <Image source={require('@/assets/images/react-logo.png')} style={styles.imageReact} />
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+        {/* Background & Power Card */}
+        <View style={styles.card}>
+          <Text style={styles.cardSectionTitle}>BACKGROUND & POWER MANAGEMENT</Text>
+          <View style={styles.row}>
+            <Text style={styles.label}>Boot Receiver</Text>
+            <Text style={[styles.valueBold, styles.valSuccess]}>REGISTERED (BOOT_COMPLETED)</Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>Battery Optimization</Text>
+            <Text
+              style={[
+                styles.valueBold,
+                diagnostics?.batteryOptimization.isIgnored ? styles.valSuccess : styles.valWarning,
+              ]}>
+              {diagnostics?.batteryOptimization.isIgnored ? 'EXEMPTED' : 'RESTRICTED'}
+            </Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>Network Connectivity</Text>
+            <Text
+              style={[
+                styles.valueBold,
+                diagnostics?.network.isConnected ? styles.valSuccess : styles.valDanger,
+              ]}>
+              {diagnostics?.network.isConnected ? 'ONLINE' : 'OFFLINE'}
+            </Text>
+          </View>
+        </View>
 
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
-              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+        {/* Webhook & Queue Status */}
+        <View style={styles.card}>
+          <Text style={styles.cardSectionTitle}>WEBHOOK & PERSISTENCE QUEUE</Text>
+          <View style={styles.row}>
+            <Text style={styles.label}>Configured URL</Text>
+            <Text style={[styles.value, styles.urlText]} numberOfLines={1}>
+              {diagnostics?.webhook.webhookUrl || 'Not Configured'}
+            </Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>Last Successful Sync</Text>
+            <Text style={styles.value}>
+              {formatTimestamp(diagnostics?.webhook.lastSuccessfulSync)}
+            </Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>Last Failed Sync</Text>
+            <Text style={styles.value}>
+              {formatTimestamp(diagnostics?.webhook.lastFailedSync)}
+            </Text>
+          </View>
+          {diagnostics?.webhook.lastSyncError && (
+            <View style={styles.row}>
+              <Text style={styles.label}>Last Error</Text>
+              <Text style={[styles.value, styles.valDanger]} numberOfLines={2}>
+                {diagnostics.webhook.lastSyncError}
+              </Text>
+            </View>
+          )}
+          <View style={styles.queueStatsRow}>
+            <Text style={styles.queueText}>
+              Pending: <Text style={styles.valWarning}>{diagnostics?.syncQueue.pending || 0}</Text>
+            </Text>
+            <Text style={styles.queueText}>
+              Synced: <Text style={styles.valSuccess}>{diagnostics?.syncQueue.synced || 0}</Text>
+            </Text>
+            <Text style={styles.queueText}>
+              Failed: <Text style={styles.valDanger}>{diagnostics?.syncQueue.failed || 0}</Text>
+            </Text>
+          </View>
+        </View>
 
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
-              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
-              animate opening this hint.
-            </ThemedText>
-          </Collapsible>
-        </ThemedView>
-        {Platform.OS === 'web' && <WebBadge />}
-      </ThemedView>
-    </ScrollView>
+        {/* Diagnostic Actions */}
+        <View style={styles.actionsContainer}>
+          <Text style={styles.actionsHeader}>DIAGNOSTIC ACTIONS</Text>
+
+          <TouchableOpacity
+            style={styles.actionButton}
+            onPress={handleSendTestEvent}
+            disabled={actionLoading === 'send_test'}>
+            {actionLoading === 'send_test' ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.actionButtonText}>Send Test Event</Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionButton}
+            onPress={handleTestWebhook}
+            disabled={actionLoading === 'test_webhook'}>
+            {actionLoading === 'test_webhook' ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.actionButtonText}>Test Webhook Ping</Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionButton}
+            onPress={handleRetryQueue}
+            disabled={actionLoading === 'retry'}>
+            {actionLoading === 'retry' ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.actionButtonText}>Retry Failed Queue</Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionButton, styles.btnOutline]}
+            onPress={handleOpenBatterySettings}>
+            <Text style={styles.btnOutlineText}>Open Android Battery Settings</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionButton, styles.btnDanger]}
+            onPress={handleClearHistory}>
+            <Text style={styles.btnDangerText}>Clear Event History</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
+  safeArea: {
     flex: 1,
-  },
-  contentContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+    backgroundColor: '#020617',
   },
   container: {
-    maxWidth: MaxContentWidth,
-    flexGrow: 1,
+    flex: 1,
+    backgroundColor: '#020617',
   },
-  titleContainer: {
-    gap: Spacing.three,
-    alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
+  contentContainer: {
+    padding: 16,
+    paddingBottom: 50,
   },
-  centerText: {
-    textAlign: 'center',
+  header: {
+    marginBottom: 16,
+    marginTop: 6,
   },
-  pressed: {
-    opacity: 0.7,
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: '900',
+    color: '#F8FAFC',
+    letterSpacing: 1,
   },
-  linkButton: {
+  headerSubtitle: {
+    fontSize: 12,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  actionBanner: {
+    backgroundColor: 'rgba(59, 130, 246, 0.15)',
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#2563EB',
+  },
+  actionBannerText: {
+    color: '#93C5FD',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  card: {
+    backgroundColor: '#0F172A',
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+  },
+  cardSectionTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#64748B',
+    letterSpacing: 1.2,
+    marginBottom: 12,
+  },
+  row: {
     flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(30, 41, 59, 0.5)',
+  },
+  label: {
+    fontSize: 13,
+    color: '#94A3B8',
+    fontWeight: '500',
+  },
+  value: {
+    fontSize: 13,
+    color: '#E2E8F0',
+    fontWeight: '600',
+  },
+  valueBold: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  urlText: {
+    maxWidth: 200,
+  },
+  valSuccess: {
+    color: '#34D399',
+  },
+  valWarning: {
+    color: '#FBBF24',
+  },
+  valDanger: {
+    color: '#F87171',
+  },
+  queueStatsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginTop: 12,
+    paddingTop: 8,
+  },
+  queueText: {
+    fontSize: 13,
+    color: '#94A3B8',
+    fontWeight: '600',
+  },
+  actionsContainer: {
+    marginTop: 10,
+    gap: 10,
+  },
+  actionsHeader: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#64748B',
+    letterSpacing: 1.2,
+    marginBottom: 4,
+  },
+  actionButton: {
+    backgroundColor: '#2563EB',
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.one,
-    alignItems: 'center',
   },
-  sectionsWrapper: {
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
+  actionButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
   },
-  collapsibleContent: {
-    alignItems: 'center',
+  btnOutline: {
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
   },
-  imageTutorial: {
-    width: '100%',
-    aspectRatio: 296 / 171,
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
+  btnOutlineText: {
+    color: '#E2E8F0',
+    fontWeight: '600',
+    fontSize: 14,
   },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
+  btnDanger: {
+    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+    borderWidth: 1,
+    borderColor: '#DC2626',
+  },
+  btnDangerText: {
+    color: '#F87171',
+    fontWeight: '700',
+    fontSize: 14,
   },
 });

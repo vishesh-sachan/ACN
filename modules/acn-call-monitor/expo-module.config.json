@@ -1,0 +1,7 @@
+{
+  "name": "acn-call-monitor",
+  "platforms": ["android"],
+  "android": {
+    "modules": ["com.acn.callmonitor.ACNCallMonitorModule"]
+  }
+}
