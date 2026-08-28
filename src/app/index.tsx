@@ -14,8 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/context/ThemeContext';
 import { BrandTheme } from '@/constants/theme';
 import { CallMonitorService } from '@/services/callMonitorService';
+import { SettingsStorage, type MonitoredSimSetting } from '@/services/settingsStorage';
 import { SystemReadinessHero } from '@/components/SystemReadinessHero';
-import { SimSelector, type SimSelection } from '@/components/SimSelector';
 import { MetricCards } from '@/components/MetricCards';
 import { CallEventList } from '@/components/CallEventList';
 import { SetupWizardModal } from '@/components/SetupWizardModal';
@@ -51,29 +51,50 @@ export default function HomeScreen() {
     total: 0,
   });
   const [recentEvents, setRecentEvents] = useState<CallEventRecord[]>([]);
-  const [selectedSim, setSelectedSim] = useState<SimSelection>('ALL');
+  const [monitoredSim, setMonitoredSim] = useState<MonitoredSimSetting>('ALL');
   const [isLoading, setIsLoading] = useState(false);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
+  const [setupWizardStep, setSetupWizardStep] = useState(1);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [status, perms, config, counts, events, batteryIgnored] = await Promise.all([
+      const [status, perms, config, counts, events, batteryIgnored, savedSim] = await Promise.all([
         CallMonitorService.getMonitoringStatus(),
         CallMonitorService.getPermissionsStatus(),
         CallMonitorService.getWebhookConfig(),
         CallMonitorService.getSyncStatus(),
         CallMonitorService.getRecentEvents(60),
         CallMonitorService.isBatteryOptimizationIgnored(),
+        SettingsStorage.getMonitoredSim(),
       ]);
 
       setIsMonitoringEnabled(status.isEnabled);
       setIsMonitoringActive(status.isActive);
       setPermissions(perms);
       setWebhookConfig(config);
-      setSyncCounts(counts);
-      setRecentEvents(events);
       setIsBatteryOptimized(batteryIgnored);
+      setMonitoredSim(savedSim);
+
+      // Filter events based on persistent monitored SIM setting
+      const filteredEvents = events.filter((ev) => {
+        if (savedSim === 'SIM_1' && ev.simSlot === 1) return false;
+        if (savedSim === 'SIM_2' && ev.simSlot !== 1) return false;
+        return true;
+      });
+
+      setRecentEvents(filteredEvents);
+
+      // Recompute sync counts for monitored SIM calls
+      const pending = filteredEvents.filter((e) => e.syncStatus === 'PENDING').length;
+      const synced = filteredEvents.filter((e) => e.syncStatus === 'SYNCED').length;
+      const failed = filteredEvents.filter((e) => e.syncStatus === 'FAILED').length;
+      setSyncCounts({
+        pending,
+        synced,
+        failed,
+        total: filteredEvents.length,
+      });
     } catch (e) {
       console.warn('Error loading ACN status:', e);
     } finally {
@@ -89,8 +110,8 @@ export default function HomeScreen() {
       loadData();
     });
 
-    const syncSub = CallMonitorService.onSyncStatusChanged((newCounts) => {
-      setSyncCounts(newCounts);
+    const syncSub = CallMonitorService.onSyncStatusChanged(() => {
+      loadData();
     });
 
     return () => {
@@ -105,11 +126,6 @@ export default function HomeScreen() {
     } else {
       await CallMonitorService.stopMonitoring();
     }
-    loadData();
-  };
-
-  const handleRequestPermissions = async () => {
-    await CallMonitorService.requestAllPermissions();
     loadData();
   };
 
@@ -153,9 +169,6 @@ export default function HomeScreen() {
     );
   };
 
-  // Compute SIM counts for segmented selector
-  const sim1Count = recentEvents.filter((ev) => ev.simSlot !== 1).length;
-  const sim2Count = recentEvents.filter((ev) => ev.simSlot === 1).length;
   const missedCount = recentEvents.filter(
     (ev) => ev.eventType === 'incoming_missed' || ev.eventType === 'incoming_rejected'
   ).length;
@@ -239,7 +252,10 @@ export default function HomeScreen() {
             {/* Setup Wizard Button */}
             <TouchableOpacity
               style={[styles.setupBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
-              onPress={() => setShowSetupWizard(true)}>
+              onPress={() => {
+                setSetupWizardStep(1);
+                setShowSetupWizard(true);
+              }}>
               <Feather name="sliders" size={13} color={theme.textSecondary} />
               <Text style={[styles.setupBtnText, { color: theme.textSecondary }]}>Setup</Text>
             </TouchableOpacity>
@@ -254,37 +270,19 @@ export default function HomeScreen() {
           isBatteryOptimized={isBatteryOptimized}
           hasWebhook={hasWebhook}
           onToggleMonitoring={handleToggleMonitoring}
-          onOpenSetupWizard={() => setShowSetupWizard(true)}
-          onFixMissingItem={(item) => {
-            if (item === 'permissions') {
-              handleRequestPermissions();
-            } else if (item === 'battery') {
-              CallMonitorService.openBatteryOptimizationSettings();
-            } else {
-              setShowSetupWizard(true);
-            }
-          }}
-        />
-
-        {/* Concept A: Segmented SIM Selector */}
-        <SimSelector
-          selected={selectedSim}
-          onSelect={setSelectedSim}
-          counts={{
-            all: recentEvents.length,
-            sim1: sim1Count,
-            sim2: sim2Count,
+          onOpenSetupWizard={(step) => {
+            setSetupWizardStep(step ?? 1);
+            setShowSetupWizard(true);
           }}
         />
 
         {/* 4-Grid KPI Metric Summary */}
         <MetricCards counts={syncCounts} missedCount={missedCount} />
 
-        {/* Concept A: Linear-Style Call Event Stream */}
+        {/* Recent Call Activity Feed (Top 5 + Clickable Header to All Calls) */}
         <CallEventList
           events={recentEvents}
           isLoading={isLoading}
-          selectedSim={selectedSim}
           onRefresh={loadData}
           onClearHistory={handleClearHistory}
           onResendEvent={handleResendSingleEvent}
@@ -294,6 +292,7 @@ export default function HomeScreen() {
       {/* Guided Setup Wizard Modal */}
       <SetupWizardModal
         visible={showSetupWizard}
+        initialStep={setupWizardStep}
         permissions={permissions}
         isBatteryOptimized={isBatteryOptimized}
         initialWebhookUrl={webhookConfig.webhookUrl}

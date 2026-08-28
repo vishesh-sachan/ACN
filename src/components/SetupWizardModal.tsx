@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,6 +17,7 @@ import type { PermissionsStatus, WebhookTestResult } from 'acn-call-monitor';
 
 interface SetupWizardModalProps {
   visible: boolean;
+  initialStep?: number;
   permissions: PermissionsStatus;
   isBatteryOptimized: boolean;
   initialWebhookUrl?: string | null;
@@ -30,6 +32,7 @@ interface SetupWizardModalProps {
 
 export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
   visible,
+  initialStep = 1,
   permissions,
   isBatteryOptimized,
   initialWebhookUrl,
@@ -42,12 +45,21 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
   onDismiss,
 }) => {
   const { theme } = useAppTheme();
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStep, setCurrentStep] = useState(initialStep);
   const [webhookUrl, setWebhookUrl] = useState(initialWebhookUrl || '');
   const [authToken, setAuthToken] = useState(initialAuthToken || '');
   const [isRequestingPerms, setIsRequestingPerms] = useState(false);
   const [isTestingWebhook, setIsTestingWebhook] = useState(false);
   const [testResult, setTestResult] = useState<WebhookTestResult | null>(null);
+
+  useEffect(() => {
+    if (visible) {
+      setCurrentStep(initialStep);
+      setWebhookUrl(initialWebhookUrl || '');
+      setAuthToken(initialAuthToken || '');
+      setTestResult(null);
+    }
+  }, [visible, initialStep, initialWebhookUrl, initialAuthToken]);
 
   const allPermsGranted =
     permissions.readPhoneState && permissions.readCallLog && permissions.readPhoneNumbers;
@@ -86,12 +98,13 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onDismiss}>
-      <View style={styles.overlay}>
-        <View
+      <Pressable style={styles.overlay} onPress={onDismiss}>
+        <Pressable
           style={[
             styles.sheetContainer,
             { backgroundColor: theme.backgroundSubtle, borderColor: theme.borderStrong },
-          ]}>
+          ]}
+          onPress={(e) => e.stopPropagation()}>
           {/* Header */}
           <View style={[styles.sheetHeader, { borderBottomColor: theme.border }]}>
             <View>
@@ -114,7 +127,10 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
               const isCurrent = s.num === currentStep;
               const isPast = s.num < currentStep;
               return (
-                <View key={s.num} style={styles.stepItem}>
+                <TouchableOpacity
+                  key={s.num}
+                  style={styles.stepItem}
+                  onPress={() => setCurrentStep(s.num)}>
                   <View
                     style={[
                       styles.stepCircle,
@@ -142,7 +158,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
                     ]}>
                     {s.title}
                   </Text>
-                </View>
+                </TouchableOpacity>
               );
             })}
           </View>
@@ -416,8 +432,8 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
               )}
             </View>
           </ScrollView>
-        </View>
-      </View>
+        </Pressable>
+      </Pressable>
     </Modal>
   );
 };

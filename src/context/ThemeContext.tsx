@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useColorScheme as useDeviceColorScheme } from 'react-native';
 import { darkThemeTokens, lightThemeTokens, type ThemeTokens } from '@/constants/theme';
+import { SettingsStorage } from '@/services/settingsStorage';
 
 export type ThemeMode = 'dark' | 'light' | 'system';
 
@@ -22,13 +23,25 @@ const ThemeContext = createContext<ThemeContextType>({
 
 export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const deviceScheme = useDeviceColorScheme();
-  const [mode, setMode] = useState<ThemeMode>('dark');
+  const [mode, setModeState] = useState<ThemeMode>('dark');
+
+  useEffect(() => {
+    SettingsStorage.getThemeMode().then((saved) => {
+      setModeState(saved);
+    });
+  }, []);
+
+  const setMode = (newMode: ThemeMode) => {
+    setModeState(newMode);
+    SettingsStorage.saveThemeMode(newMode);
+  };
 
   const isDark = mode === 'system' ? deviceScheme === 'dark' : mode === 'dark';
   const theme = isDark ? darkThemeTokens : lightThemeTokens;
 
   const toggleTheme = () => {
-    setMode((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    const next = isDark ? 'light' : 'dark';
+    setMode(next);
   };
 
   return (

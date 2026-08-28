@@ -12,8 +12,7 @@ interface SystemReadinessHeroProps {
   isBatteryOptimized: boolean;
   hasWebhook: boolean;
   onToggleMonitoring: (enabled: boolean) => void;
-  onOpenSetupWizard: () => void;
-  onFixMissingItem: (item: 'permissions' | 'webhook' | 'battery') => void;
+  onOpenSetupWizard: (step?: number) => void;
 }
 
 export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
@@ -24,7 +23,6 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
   hasWebhook,
   onToggleMonitoring,
   onOpenSetupWizard,
-  onFixMissingItem,
 }) => {
   const { theme } = useAppTheme();
 
@@ -35,6 +33,13 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
   const readyChecks = [hasPerms, hasWebhook, isBatteryOptimized];
   const passedCount = readyChecks.filter(Boolean).length;
   const isAllOptimal = passedCount === 3 && isActive;
+
+  const getFirstIncompleteStep = () => {
+    if (!hasPerms) return 1;
+    if (!hasWebhook) return 2;
+    if (!isBatteryOptimized) return 3;
+    return 4;
+  };
 
   return (
     <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -110,7 +115,7 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
         </View>
 
         {!isAllOptimal && (
-          <TouchableOpacity onPress={onOpenSetupWizard}>
+          <TouchableOpacity onPress={() => onOpenSetupWizard(getFirstIncompleteStep())}>
             <Text style={[styles.wizardLink, { color: theme.status.info }]}>
               Run Setup Wizard →
             </Text>
@@ -123,7 +128,7 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
         {/* 1. Call Detection */}
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={() => !hasPerms && onFixMissingItem('permissions')}
+          onPress={() => onOpenSetupWizard(1)}
           style={[
             styles.healthPill,
             {
@@ -148,7 +153,7 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
         {/* 2. Webhook Linked */}
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={() => !hasWebhook && onFixMissingItem('webhook')}
+          onPress={() => onOpenSetupWizard(2)}
           style={[
             styles.healthPill,
             {
@@ -173,7 +178,7 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
         {/* 3. Background Protected */}
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={() => !isBatteryOptimized && onFixMissingItem('battery')}
+          onPress={() => onOpenSetupWizard(3)}
           style={[
             styles.healthPill,
             {
