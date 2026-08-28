@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ThemeMode } from '@/context/ThemeContext';
 
 export type MonitoredSimSetting = 'ALL' | 'SIM_1' | 'SIM_2';
@@ -6,46 +5,64 @@ export type MonitoredSimSetting = 'ALL' | 'SIM_1' | 'SIM_2';
 const KEY_THEME_MODE = '@acn_theme_mode';
 const KEY_MONITORED_SIM = '@acn_monitored_sim';
 
+// In-memory cache for instant zero-dependency storage
+const memoryStore: Record<string, string> = {
+  [KEY_THEME_MODE]: 'dark',
+  [KEY_MONITORED_SIM]: 'ALL',
+};
+
+async function safeGetItem(key: string): Promise<string | null> {
+  try {
+    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+    if (AsyncStorage && typeof AsyncStorage.getItem === 'function') {
+      const val = await AsyncStorage.getItem(key);
+      if (val !== null) {
+        memoryStore[key] = val;
+        return val;
+      }
+    }
+  } catch {
+    // Native module not linked in current APK build, gracefully fall back to memory
+  }
+  return memoryStore[key] ?? null;
+}
+
+async function safeSetItem(key: string, value: string): Promise<void> {
+  memoryStore[key] = value;
+  try {
+    const AsyncStorage = require('@react-native-async-storage/async-storage').default;
+    if (AsyncStorage && typeof AsyncStorage.setItem === 'function') {
+      await AsyncStorage.setItem(key, value);
+    }
+  } catch {
+    // Native module not linked in current APK build, gracefully fall back to memory
+  }
+}
+
 export const SettingsStorage = {
   // Theme Persistence
   async getThemeMode(): Promise<ThemeMode> {
-    try {
-      const saved = await AsyncStorage.getItem(KEY_THEME_MODE);
-      if (saved === 'dark' || saved === 'light' || saved === 'system') {
-        return saved;
-      }
-    } catch (e) {
-      console.warn('Failed to load theme mode:', e);
+    const saved = await safeGetItem(KEY_THEME_MODE);
+    if (saved === 'dark' || saved === 'light' || saved === 'system') {
+      return saved;
     }
     return 'dark';
   },
 
   async saveThemeMode(mode: ThemeMode): Promise<void> {
-    try {
-      await AsyncStorage.setItem(KEY_THEME_MODE, mode);
-    } catch (e) {
-      console.warn('Failed to save theme mode:', e);
-    }
+    await safeSetItem(KEY_THEME_MODE, mode);
   },
 
   // Monitored SIM Persistence
   async getMonitoredSim(): Promise<MonitoredSimSetting> {
-    try {
-      const saved = await AsyncStorage.getItem(KEY_MONITORED_SIM);
-      if (saved === 'ALL' || saved === 'SIM_1' || saved === 'SIM_2') {
-        return saved;
-      }
-    } catch (e) {
-      console.warn('Failed to load monitored SIM setting:', e);
+    const saved = await safeGetItem(KEY_MONITORED_SIM);
+    if (saved === 'ALL' || saved === 'SIM_1' || saved === 'SIM_2') {
+      return saved;
     }
     return 'ALL';
   },
 
   async saveMonitoredSim(setting: MonitoredSimSetting): Promise<void> {
-    try {
-      await AsyncStorage.setItem(KEY_MONITORED_SIM, setting);
-    } catch (e) {
-      console.warn('Failed to save monitored SIM setting:', e);
-    }
+    await safeSetItem(KEY_MONITORED_SIM, setting);
   },
 };

@@ -3,7 +3,6 @@ import {
   FlatList,
   Modal,
   RefreshControl,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
@@ -11,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/context/ThemeContext';
 import { BrandTheme } from '@/constants/theme';
 import { CallEventItem } from './CallEventItem';
@@ -38,6 +38,7 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
   onClearHistory,
   onResendEvent,
 }) => {
+  const insets = useSafeAreaInsets();
   const { theme } = useAppTheme();
   const [filter, setFilter] = useState<FilterCategory>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -78,7 +79,15 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <View
+        style={[
+          styles.safeArea,
+          {
+            backgroundColor: theme.background,
+            paddingTop: Math.max(insets.top, 14),
+            paddingBottom: Math.max(insets.bottom, 12),
+          },
+        ]}>
         {/* Modal Top Header */}
         <View style={[styles.header, { borderBottomColor: theme.border }]}>
           <TouchableOpacity
@@ -200,7 +209,7 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
           onClose={() => setSelectedEvent(null)}
           onResend={onResendEvent}
         />
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 };
