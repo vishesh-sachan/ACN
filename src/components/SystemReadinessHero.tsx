@@ -52,13 +52,13 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
       {/* Top Live Activity Header */}
       <View style={styles.topRow}>
         <View style={styles.activityInfo}>
-          {/* Status Ring Capsule */}
+          {/* Status Ring Capsule (Subtle, calm design) */}
           <View
             style={[
               styles.statusRing,
               {
-                backgroundColor: isAllOptimal ? theme.mintBg : theme.status.warningBg,
-                borderColor: isAllOptimal ? theme.mintBorder : theme.status.warningBorder,
+                backgroundColor: theme.surfaceSubdued,
+                borderColor: theme.borderSubtle,
               },
             ]}>
             <View
@@ -70,9 +70,9 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
             <Text
               style={[
                 styles.statusRingText,
-                { color: isAllOptimal ? theme.mint : theme.status.warning },
+                { color: theme.textSecondary },
               ]}>
-              {isAllOptimal ? 'Ready: 100%' : `${passedCount}/3 Subsystems`}
+              {isAllOptimal ? 'System Ready' : `${passedCount}/3 Configured`}
             </Text>
           </View>
 
@@ -80,15 +80,15 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
             {isActive
               ? 'Live Call Telemetry'
               : isEnabled
-              ? 'Action Needed'
+              ? 'Setup Incomplete'
               : 'Monitoring Paused'}
           </Text>
           <Text style={[styles.subHeadline, { color: theme.textMuted }]}>
             {isActive
               ? 'Streaming cellular events to webhook'
               : isEnabled
-              ? 'Complete system setup to begin'
-              : 'Turn on switch to start monitoring'}
+              ? 'Complete configuration to begin'
+              : 'Turn on switch to resume telemetry'}
           </Text>
         </View>
 
@@ -104,7 +104,7 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
         />
       </View>
 
-      {/* 3 Rounded Capsule Health Pills */}
+      {/* 3 Balanced Subsystem Pills (Calm, neutral titanium styling) */}
       <View style={styles.capsulesRow}>
         {/* 1. Call Detection */}
         <TouchableOpacity
@@ -113,19 +113,19 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
           style={[
             styles.healthCapsule,
             {
-              backgroundColor: hasPerms ? theme.mintBg : theme.surfaceSubdued,
-              borderColor: hasPerms ? theme.mintBorder : theme.borderSubtle,
+              backgroundColor: theme.surfaceSubdued,
+              borderColor: hasPerms ? theme.borderSubtle : theme.status.warningBorder,
             },
           ]}>
           <Feather
-            name={hasPerms ? 'check-circle' : 'alert-circle'}
+            name={hasPerms ? 'check' : 'alert-circle'}
             size={12}
-            color={hasPerms ? theme.mint : theme.status.warning}
+            color={hasPerms ? theme.textSecondary : theme.status.warning}
           />
           <Text
             style={[
               styles.healthCapsuleText,
-              { color: hasPerms ? theme.mint : theme.textMuted },
+              { color: hasPerms ? theme.textSecondary : theme.status.warning },
             ]}>
             Call Sensors
           </Text>
@@ -138,19 +138,19 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
           style={[
             styles.healthCapsule,
             {
-              backgroundColor: hasWebhook ? theme.mintBg : theme.surfaceSubdued,
-              borderColor: hasWebhook ? theme.mintBorder : theme.borderSubtle,
+              backgroundColor: theme.surfaceSubdued,
+              borderColor: hasWebhook ? theme.borderSubtle : theme.status.warningBorder,
             },
           ]}>
           <Feather
-            name={hasWebhook ? 'check-circle' : 'alert-circle'}
+            name={hasWebhook ? 'check' : 'alert-circle'}
             size={12}
-            color={hasWebhook ? theme.mint : theme.status.warning}
+            color={hasWebhook ? theme.textSecondary : theme.status.warning}
           />
           <Text
             style={[
               styles.healthCapsuleText,
-              { color: hasWebhook ? theme.mint : theme.textMuted },
+              { color: hasWebhook ? theme.textSecondary : theme.status.warning },
             ]}>
             Webhook Link
           </Text>
@@ -163,21 +163,21 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
           style={[
             styles.healthCapsule,
             {
-              backgroundColor: isBatteryOptimized ? theme.mintBg : theme.surfaceSubdued,
-              borderColor: isBatteryOptimized ? theme.mintBorder : theme.borderSubtle,
+              backgroundColor: theme.surfaceSubdued,
+              borderColor: isBatteryOptimized ? theme.borderSubtle : theme.status.warningBorder,
             },
           ]}>
           <Feather
-            name={isBatteryOptimized ? 'shield' : 'alert-triangle'}
+            name={isBatteryOptimized ? 'check' : 'alert-triangle'}
             size={12}
-            color={isBatteryOptimized ? theme.mint : theme.status.warning}
+            color={isBatteryOptimized ? theme.textSecondary : theme.status.warning}
           />
           <Text
             style={[
               styles.healthCapsuleText,
-              { color: isBatteryOptimized ? theme.mint : theme.textMuted },
+              { color: isBatteryOptimized ? theme.textSecondary : theme.status.warning },
             ]}>
-            Shield
+            Background
           </Text>
         </TouchableOpacity>
       </View>
@@ -187,7 +187,7 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
           activeOpacity={0.7}
           onPress={() => onOpenSetupWizard(getFirstIncompleteStep())}
           style={[styles.wizardCapsuleBtn, { backgroundColor: theme.surfaceSubdued }]}>
-          <Text style={[styles.wizardCapsuleText, { color: theme.mint }]}>
+          <Text style={[styles.wizardCapsuleText, { color: theme.textPrimary }]}>
             Complete Setup ({passedCount}/3 Ready) →
           </Text>
         </TouchableOpacity>
@@ -225,14 +225,14 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   glowingDot: {
-    width: 6.5,
-    height: 6.5,
+    width: 6,
+    height: 6,
     borderRadius: BrandTheme.radius.full,
   },
   statusRingText: {
     fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.2,
+    fontWeight: '600',
+    letterSpacing: 0.1,
   },
   mainHeadline: {
     fontSize: 20,

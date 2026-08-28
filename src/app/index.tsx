@@ -188,8 +188,8 @@ export default function HomeScreen() {
           <RefreshControl
             refreshing={isLoading}
             onRefresh={loadData}
-            tintColor={theme.mint}
-            colors={[theme.mint]}
+            tintColor={theme.textSecondary}
+            colors={[theme.primary]}
           />
         }>
         {/* Dynamic Island Apple Header */}
@@ -202,16 +202,8 @@ export default function HomeScreen() {
               style={[
                 styles.islandCapsule,
                 {
-                  backgroundColor: isMonitoringActive
-                    ? theme.mintBg
-                    : isMonitoringEnabled
-                    ? theme.status.warningBg
-                    : theme.surfaceSubdued,
-                  borderColor: isMonitoringActive
-                    ? theme.mintBorder
-                    : isMonitoringEnabled
-                    ? theme.status.warningBorder
-                    : theme.borderSubtle,
+                  backgroundColor: theme.surfaceSubdued,
+                  borderColor: theme.borderSubtle,
                 },
               ]}>
               <View
@@ -231,17 +223,17 @@ export default function HomeScreen() {
                   styles.islandText,
                   {
                     color: isMonitoringActive
-                      ? theme.mint
+                      ? theme.textPrimary
                       : isMonitoringEnabled
                       ? theme.status.warning
                       : theme.textMuted,
                   },
                 ]}>
                 {isMonitoringActive
-                  ? 'Active • 24/7 Shield'
+                  ? 'Telemetry Active'
                   : isMonitoringEnabled
-                  ? 'Setup Incomplete'
-                  : 'Shield Paused'}
+                  ? 'Setup Needed'
+                  : 'Monitoring Paused'}
               </Text>
             </View>
           </View>
@@ -357,9 +349,9 @@ const styles = StyleSheet.create({
   islandCapsule: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5.5,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4.5,
     borderRadius: BrandTheme.radius.full,
     borderWidth: 1,
   },
@@ -370,7 +362,7 @@ const styles = StyleSheet.create({
   },
   islandText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: 0.1,
   },
   headerActions: {

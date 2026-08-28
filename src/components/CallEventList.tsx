@@ -59,10 +59,10 @@ export const CallEventList: React.FC<CallEventListProps> = ({
         </View>
 
         <View style={styles.headerRight}>
-          <Text style={[styles.viewAllText, { color: theme.mint }]}>
+          <Text style={[styles.viewAllText, { color: theme.textSecondary }]}>
             View All
           </Text>
-          <Feather name="arrow-right" size={12} color={theme.mint} />
+          <Feather name="arrow-right" size={12} color={theme.textMuted} />
         </View>
       </TouchableOpacity>
 
@@ -93,8 +93,8 @@ export const CallEventList: React.FC<CallEventListProps> = ({
             <RefreshControl
               refreshing={isLoading}
               onRefresh={onRefresh}
-              tintColor={theme.mint}
-              colors={[theme.mint]}
+              tintColor={theme.textSecondary}
+              colors={[theme.primary]}
             />
           }
           scrollEnabled={false}
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: 4,
   },
   viewAllText: {
     fontSize: 11.5,

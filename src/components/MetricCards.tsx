@@ -19,8 +19,8 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ counts }) => {
     <View style={styles.widgetsRow}>
       {/* 1. Dispatched */}
       <View style={[styles.capsuleWidget, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <View style={[styles.iconBubble, { backgroundColor: theme.mintBg }]}>
-          <Feather name="send" size={13} color={theme.mint} />
+        <View style={[styles.iconBubble, { backgroundColor: theme.surfaceSubdued }]}>
+          <Feather name="send" size={13} color={theme.textSecondary} />
         </View>
         <Text style={[styles.widgetVal, { color: theme.textPrimary }]}>
           {counts.synced}
@@ -32,10 +32,10 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ counts }) => {
 
       {/* 2. Delivery Rate */}
       <View style={[styles.capsuleWidget, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <View style={[styles.iconBubble, { backgroundColor: theme.blueBg }]}>
-          <Feather name="activity" size={13} color={theme.blue} />
+        <View style={[styles.iconBubble, { backgroundColor: theme.surfaceSubdued }]}>
+          <Feather name="activity" size={13} color={theme.textSecondary} />
         </View>
-        <Text style={[styles.widgetVal, { color: theme.mint }]}>
+        <Text style={[styles.widgetVal, { color: theme.textPrimary }]}>
           {deliveryRate}%
         </Text>
         <Text style={[styles.widgetSub, { color: theme.textMuted }]}>
@@ -53,7 +53,7 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ counts }) => {
           <Feather
             name="inbox"
             size={13}
-            color={counts.pending > 0 ? theme.status.warning : theme.textMuted}
+            color={counts.pending > 0 ? theme.status.warning : theme.textSecondary}
           />
         </View>
         <Text
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   },
   widgetVal: {
     fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: '800',
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],

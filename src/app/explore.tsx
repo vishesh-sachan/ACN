@@ -83,7 +83,7 @@ export default function SettingsScreen() {
     setActionLoading('save_webhook');
     try {
       await CallMonitorService.saveWebhookConfig(webhookUrl.trim(), authToken.trim() || null);
-      setActionMessage('✓ Webhook destination updated');
+      setActionMessage('✓ Webhook destination saved');
       loadData();
       setTimeout(() => setActionMessage(null), 3000);
     } finally {
@@ -121,7 +121,7 @@ export default function SettingsScreen() {
     setActionMessage(null);
     try {
       await CallMonitorService.sendTestEvent();
-      setActionMessage('✓ Sample call event generated and queued');
+      setActionMessage('✓ Sample call event queued');
       loadData();
     } catch (e: any) {
       setActionMessage(`✗ Failed: ${e.message}`);
@@ -135,7 +135,7 @@ export default function SettingsScreen() {
     setActionMessage(null);
     try {
       const count = await CallMonitorService.retryFailedEvents();
-      setActionMessage(`✓ Enqueued ${count} event(s) for immediate background sync`);
+      setActionMessage(`✓ Enqueued ${count} event(s) for immediate sync`);
       loadData();
     } catch (e: any) {
       setActionMessage(`✗ Retry error: ${e.message}`);
@@ -198,8 +198,8 @@ export default function SettingsScreen() {
           <RefreshControl
             refreshing={isLoading}
             onRefresh={loadData}
-            tintColor={theme.mint}
-            colors={[theme.mint]}
+            tintColor={theme.textSecondary}
+            colors={[theme.primary]}
           />
         }>
         {/* Header */}
@@ -212,19 +212,19 @@ export default function SettingsScreen() {
 
         {/* Action Feedback Banner */}
         {actionMessage && (
-          <View style={[styles.actionBanner, { backgroundColor: theme.mintBg, borderColor: theme.mintBorder }]}>
-            <Text style={[styles.actionBannerText, { color: theme.mint }]}>{actionMessage}</Text>
+          <View style={[styles.actionBanner, { backgroundColor: theme.surfaceSubdued, borderColor: theme.border }]}>
+            <Text style={[styles.actionBannerText, { color: theme.textPrimary }]}>{actionMessage}</Text>
           </View>
         )}
 
-        {/* 1. Monitored SIMs Selector */}
+        {/* 1. Monitored SIMs Selector (Seamless Apple Inset Design) */}
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.cardHeader}>
             <Feather name="credit-card" size={13} color={theme.textMuted} />
             <Text style={[styles.cardSectionTitle, { color: theme.textMuted }]}>MONITORED SIM CARDS</Text>
           </View>
 
-          <View style={[styles.segmentContainer, { backgroundColor: theme.surfaceSubdued, borderColor: theme.border }]}>
+          <View style={[styles.segmentContainer, { backgroundColor: theme.surfaceSubdued }]}>
             {simOptions.map((opt) => {
               const isSelected = monitoredSim === opt.key;
               return (
@@ -234,7 +234,7 @@ export default function SettingsScreen() {
                     styles.segmentBtn,
                     isSelected && [
                       styles.segmentBtnActive,
-                      { backgroundColor: theme.surface, borderColor: theme.borderStrong },
+                      { backgroundColor: theme.surface },
                     ],
                   ]}
                   onPress={() => handleSelectSim(opt.key)}>
@@ -255,21 +255,21 @@ export default function SettingsScreen() {
 
           <Text style={[styles.infoExplanation, { color: theme.textMuted }]}>
             {monitoredSim === 'ALL'
-              ? 'Monitoring cellular calls on Both SIM card slots.'
+              ? 'Monitoring calls across Both SIM card slots.'
               : monitoredSim === 'SIM_1'
-              ? 'Calls on SIM 2 are completely ignored and will NOT be recorded or sent to the webhook.'
-              : 'Calls on SIM 1 are completely ignored and will NOT be recorded or sent to the webhook.'}
+              ? 'Calls on SIM 2 are ignored and will not be logged or sent.'
+              : 'Calls on SIM 1 are ignored and will not be logged or sent.'}
           </Text>
         </View>
 
-        {/* 2. Appearance */}
+        {/* 2. Appearance (Seamless Segmented Selector) */}
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.cardHeader}>
             <Feather name="layout" size={13} color={theme.textMuted} />
             <Text style={[styles.cardSectionTitle, { color: theme.textMuted }]}>APPEARANCE</Text>
           </View>
 
-          <View style={[styles.segmentContainer, { backgroundColor: theme.surfaceSubdued, borderColor: theme.border }]}>
+          <View style={[styles.segmentContainer, { backgroundColor: theme.surfaceSubdued }]}>
             {themeModes.map((t) => {
               const isSelected = mode === t.key;
               return (
@@ -279,7 +279,7 @@ export default function SettingsScreen() {
                     styles.segmentBtn,
                     isSelected && [
                       styles.segmentBtnActive,
-                      { backgroundColor: theme.surface, borderColor: theme.borderStrong },
+                      { backgroundColor: theme.surface },
                     ],
                   ]}
                   onPress={() => setMode(t.key)}>
@@ -309,7 +309,7 @@ export default function SettingsScreen() {
           </View>
 
           <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>HTTPS ENDPOINT URL</Text>
-          <View style={[styles.inputWrapper, { backgroundColor: theme.surfaceSubdued, borderColor: theme.border }]}>
+          <View style={[styles.inputWrapper, { backgroundColor: theme.surfaceSubdued }]}>
             <TextInput
               style={[styles.input, { color: theme.textPrimary }]}
               placeholder="https://api.yourdomain.com/events/calls"
@@ -326,7 +326,7 @@ export default function SettingsScreen() {
           </View>
 
           <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>BEARER AUTH TOKEN (OPTIONAL)</Text>
-          <View style={[styles.inputWrapper, { backgroundColor: theme.surfaceSubdued, borderColor: theme.border }]}>
+          <View style={[styles.inputWrapper, { backgroundColor: theme.surfaceSubdued }]}>
             <TextInput
               style={[styles.input, { color: theme.textPrimary }]}
               placeholder="Secret bearer token"
@@ -359,7 +359,7 @@ export default function SettingsScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.btnAction, styles.btnOutline, { backgroundColor: theme.surfaceSubdued, borderColor: theme.borderStrong }]}
+              style={[styles.btnAction, styles.btnOutline, { backgroundColor: theme.surfaceSubdued, borderColor: theme.border }]}
               onPress={handleTestWebhook}
               disabled={actionLoading === 'test_webhook'}>
               {actionLoading === 'test_webhook' ? (
@@ -383,8 +383,8 @@ export default function SettingsScreen() {
               <Text style={[styles.label, { color: theme.textPrimary }]}>Call Detection</Text>
               <Text style={[styles.subLabel, { color: theme.textMuted }]}>Detects ring, answer, and termination</Text>
             </View>
-            <View style={[styles.badge, { backgroundColor: diagnostics?.permissions.readPhoneState ? theme.mintBg : theme.status.dangerBg }]}>
-              <Text style={[styles.badgeText, { color: diagnostics?.permissions.readPhoneState ? theme.mint : theme.status.danger }]}>
+            <View style={[styles.badge, { backgroundColor: diagnostics?.permissions.readPhoneState ? theme.surfaceSubdued : theme.status.dangerBg }]}>
+              <Text style={[styles.badgeText, { color: diagnostics?.permissions.readPhoneState ? theme.textSecondary : theme.status.danger }]}>
                 {diagnostics?.permissions.readPhoneState ? 'GRANTED' : 'MISSING'}
               </Text>
             </View>
@@ -393,10 +393,10 @@ export default function SettingsScreen() {
           <View style={[styles.row, { borderBottomColor: theme.borderSubtle }]}>
             <View style={styles.rowInfo}>
               <Text style={[styles.label, { color: theme.textPrimary }]}>Duration & Outcome</Text>
-              <Text style={[styles.subLabel, { color: theme.textMuted }]}>Reconciles duration and answered/missed</Text>
+              <Text style={[styles.subLabel, { color: theme.textMuted }]}>Reconciles duration and answered vs missed</Text>
             </View>
-            <View style={[styles.badge, { backgroundColor: diagnostics?.permissions.readCallLog ? theme.mintBg : theme.status.dangerBg }]}>
-              <Text style={[styles.badgeText, { color: diagnostics?.permissions.readCallLog ? theme.mint : theme.status.danger }]}>
+            <View style={[styles.badge, { backgroundColor: diagnostics?.permissions.readCallLog ? theme.surfaceSubdued : theme.status.dangerBg }]}>
+              <Text style={[styles.badgeText, { color: diagnostics?.permissions.readCallLog ? theme.textSecondary : theme.status.danger }]}>
                 {diagnostics?.permissions.readCallLog ? 'GRANTED' : 'MISSING'}
               </Text>
             </View>
@@ -407,8 +407,8 @@ export default function SettingsScreen() {
               <Text style={[styles.label, { color: theme.textPrimary }]}>Caller Identification</Text>
               <Text style={[styles.subLabel, { color: theme.textMuted }]}>Extracts phone numbers on Android 10+</Text>
             </View>
-            <View style={[styles.badge, { backgroundColor: diagnostics?.permissions.readPhoneNumbers ? theme.mintBg : theme.status.dangerBg }]}>
-              <Text style={[styles.badgeText, { color: diagnostics?.permissions.readPhoneNumbers ? theme.mint : theme.status.danger }]}>
+            <View style={[styles.badge, { backgroundColor: diagnostics?.permissions.readPhoneNumbers ? theme.surfaceSubdued : theme.status.dangerBg }]}>
+              <Text style={[styles.badgeText, { color: diagnostics?.permissions.readPhoneNumbers ? theme.textSecondary : theme.status.danger }]}>
                 {diagnostics?.permissions.readPhoneNumbers ? 'GRANTED' : 'MISSING'}
               </Text>
             </View>
@@ -419,8 +419,8 @@ export default function SettingsScreen() {
               <Text style={[styles.label, { color: theme.textPrimary }]}>Background Shield</Text>
               <Text style={[styles.subLabel, { color: theme.textMuted }]}>Battery saver exemption status</Text>
             </View>
-            <View style={[styles.badge, { backgroundColor: diagnostics?.batteryOptimization.isIgnored ? theme.mintBg : theme.status.warningBg }]}>
-              <Text style={[styles.badgeText, { color: diagnostics?.batteryOptimization.isIgnored ? theme.mint : theme.status.warning }]}>
+            <View style={[styles.badge, { backgroundColor: diagnostics?.batteryOptimization.isIgnored ? theme.surfaceSubdued : theme.status.warningBg }]}>
+              <Text style={[styles.badgeText, { color: diagnostics?.batteryOptimization.isIgnored ? theme.textSecondary : theme.status.warning }]}>
                 {diagnostics?.batteryOptimization.isIgnored ? 'EXEMPTED' : 'RESTRICTED'}
               </Text>
             </View>
@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: '900',
     letterSpacing: -0.6,
   },
@@ -579,8 +579,7 @@ const styles = StyleSheet.create({
   segmentContainer: {
     flexDirection: 'row',
     padding: 3,
-    borderRadius: BrandTheme.radius.md,
-    borderWidth: 1,
+    borderRadius: BrandTheme.radius.sm,
   },
   segmentBtn: {
     flex: 1,
@@ -589,12 +588,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     paddingVertical: 7,
-    borderRadius: BrandTheme.radius.sm,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    borderRadius: BrandTheme.radius.xs,
   },
   segmentBtnActive: {
     elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
   },
   colorDot: {
     width: 6,
@@ -620,8 +621,7 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: BrandTheme.radius.md,
-    borderWidth: 1,
+    borderRadius: BrandTheme.radius.sm,
     paddingHorizontal: 12,
     marginBottom: 8,
   },
@@ -638,7 +638,7 @@ const styles = StyleSheet.create({
   btnAction: {
     flex: 1,
     paddingVertical: 10,
-    borderRadius: BrandTheme.radius.md,
+    borderRadius: BrandTheme.radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -675,11 +675,11 @@ const styles = StyleSheet.create({
   badge: {
     paddingHorizontal: 7,
     paddingVertical: 2.5,
-    borderRadius: BrandTheme.radius.sm,
+    borderRadius: BrandTheme.radius.full,
   },
   badgeText: {
     fontSize: 9.5,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.5,
   },
   actionsContainer: {
@@ -698,7 +698,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 11,
     paddingHorizontal: 14,
-    borderRadius: BrandTheme.radius.md,
+    borderRadius: BrandTheme.radius.full,
     borderWidth: 1,
   },
   toolBtnText: {

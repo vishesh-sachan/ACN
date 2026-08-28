@@ -58,13 +58,13 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
               ? theme.status.dangerBg
               : isOutbound
               ? theme.surfaceSubdued
-              : theme.mintBg,
+              : theme.surfaceSubdued,
           },
         ]}>
         <Feather
           name={isMissed ? 'phone-missed' : isOutbound ? 'phone-outgoing' : 'phone-incoming'}
-          size={14}
-          color={isMissed ? theme.status.danger : isOutbound ? theme.textSecondary : theme.mint}
+          size={13}
+          color={isMissed ? theme.status.danger : theme.textSecondary}
         />
       </View>
 
@@ -109,7 +109,7 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
       {/* Right: Sync Status Icon */}
       <View style={styles.statusBubble}>
         {event.syncStatus === 'SYNCED' ? (
-          <Feather name="check" size={13} color={theme.mint} />
+          <Feather name="check" size={13} color={theme.textMuted} />
         ) : event.syncStatus === 'FAILED' ? (
           <Feather name="alert-circle" size={13} color={theme.status.danger} />
         ) : (
