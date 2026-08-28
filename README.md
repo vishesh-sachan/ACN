@@ -20,20 +20,20 @@
 
 ---
 
-## ⚡ Highlights & Key Features
+## Features
 
-* **Instant Call Interception**: Detects incoming, answered, missed, rejected, and outgoing calls via native Android telephony broadcasts (`TelephonyManager` & `CallLog` reconciliation).
-* **Dual SIM Intelligence**: Accurately resolves active SIM slots (`0` for SIM 1, `1` for SIM 2), device SIM number (`monitoredPhoneNumber`), carrier network name, and display labels.
+* **Instant Call Interception**: Detects incoming, answered, missed, rejected, and outgoing calls via native Android telephony broadcasts (`TelephonyManager` and `CallLog` reconciliation).
+* **Dual SIM Intelligence**: Accurately resolves active SIM slots (`0` for SIM 1, `1` for SIM 2), device SIM phone number (`monitoredPhoneNumber`), carrier network name, and display labels.
 * **Zero-Loss Offline SQLite Buffer**: Every call event is persisted locally before dispatch. If network connectivity drops, events buffer safely and auto-sync via `WorkManager` when connectivity restores.
-* **GET Challenge Handshake Verification**: Verifies webhook endpoints before activation using a cryptographic challenge code handshake with HTTP 200 validation.
-* **Privacy-First Architecture**: **Zero audio recording**, **Zero contact scraping**. Only call metadata is processed.
+* **Challenge Handshake Verification**: Verifies webhook endpoints before activation using a cryptographic challenge code handshake with HTTP 200 validation.
+* **Privacy-First Architecture**: Zero audio recording, zero contact scraping. Only call metadata is processed.
 * **Pause-to-Discard Telemetry**: When paused, calls are discarded immediately in memory with zero disk logging or queue leakage.
-* **Dynamic Island / Live Activity UI**: Built with React Native & Expo SDK 57, featuring a Dark Titanium palette, live pulse telemetry indicators, and interactive event inspector.
+* **Dynamic Island / Live Activity UI**: Built with React Native and Expo SDK 57, featuring a Dark Titanium palette, live pulse telemetry indicators, and interactive event inspector.
 * **Integrated Developer Documentation**: Dedicated in-app guide (`/webhook`) with copy-pasteable server implementations for Express, Next.js, FastAPI, Flask, and Laravel.
 
 ---
 
-## 🏗️ System Architecture
+## Architecture
 
 ```mermaid
 flowchart TD
@@ -67,7 +67,7 @@ flowchart TD
 
 ---
 
-## 📡 Webhook Protocol Specification
+## Webhook Protocol Specification
 
 ACN uses a two-phase webhook lifecycle:
 
@@ -138,7 +138,7 @@ Authorization: Bearer YOUR_SECRET_TOKEN
 
 ---
 
-## 💻 Server Implementation Examples
+## Server Implementation Examples
 
 <details>
 <summary><b>Node.js (Express)</b></summary>
@@ -155,7 +155,7 @@ app.get('/webhook/calls', (req, res) => {
   const { acn_mode, acn_challenge, acn_verify_token } = req.query;
 
   if (acn_mode === 'subscribe' && acn_verify_token === VERIFY_TOKEN) {
-    console.log('✓ ACN Webhook Verified');
+    console.log('ACN Webhook Verified Successfully');
     return res.status(200).send(acn_challenge);
   }
   return res.status(403).send('Forbidden');
@@ -257,7 +257,7 @@ Route::post('/webhook/calls', function (Request $request) {
 
 ---
 
-## 🚀 Getting Started & Local Development
+## Getting Started & Local Development
 
 ### Prerequisites
 * **Node.js**: v18.0.0 or higher
@@ -294,7 +294,7 @@ eas build --platform android --profile production
 
 ---
 
-## 📁 Codebase Directory Structure
+## Codebase Directory Structure
 
 ```
 acn/
@@ -342,7 +342,7 @@ acn/
 
 ---
 
-## 🔒 Privacy & Security
+## Privacy & Security
 
 * **Zero Voice / Audio Recording**: ACN contains **no microphone permissions** (`RECORD_AUDIO` is explicitly stripped in the Android Manifest).
 * **Zero Contact Scraping**: `READ_CONTACTS` and `WRITE_CONTACTS` are strictly prohibited.
@@ -351,6 +351,6 @@ acn/
 
 ---
 
-## 📄 License
+## License
 
 This project is open-source software licensed under the [MIT License](LICENSE).
