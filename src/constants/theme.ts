@@ -1,6 +1,6 @@
 /**
- * ACN Teenage Engineering / Hardware Synth Design System Tokens
- * Industrial, matte, retro-futuristic telemetry instrument palette.
+ * ACN Linear / Raycast High-Tech Minimalist Design Tokens
+ * Dark mode OLED, titanium surfaces, electric mint (#00F5D4) pulse.
  */
 
 export interface ThemeTokens {
@@ -24,18 +24,14 @@ export interface ThemeTokens {
   primary: string;
   primaryForeground: string;
 
-  // Signature Teenage Engineering Accent: Safety Orange & Electric Cyan
-  accentOrange: string;
-  accentOrangeBg: string;
-  accentOrangeBorder: string;
+  // Signature Linear Accents: Electric Mint & Amethyst
+  mint: string;
+  mintBg: string;
+  mintBorder: string;
 
-  accentCyan: string;
-  accentCyanBg: string;
-  accentCyanBorder: string;
-
-  accentLime: string;
-  accentLimeBg: string;
-  accentLimeBorder: string;
+  amethyst: string;
+  amethystBg: string;
+  amethystBorder: string;
 
   status: {
     success: string;
@@ -70,155 +66,143 @@ export interface ThemeTokens {
 }
 
 export const darkThemeTokens: ThemeTokens = {
-  // Anodized Matte Charcoal Chassis
-  background: '#0B0C10',
-  backgroundSubtle: '#101117',
-  surface: '#15161E',
-  surfaceSubdued: '#1C1D27',
-  surfaceActive: '#262835',
-  surfaceHover: '#222330',
+  // Pitch OLED Canvas & Titanium Slate Surfaces
+  background: '#08090C',
+  backgroundSubtle: '#0E1015',
+  surface: '#12141C',
+  surfaceSubdued: '#181B26',
+  surfaceActive: '#222636',
+  surfaceHover: '#1D212E',
 
-  border: 'rgba(255, 255, 255, 0.09)',
-  borderSubtle: 'rgba(255, 255, 255, 0.05)',
-  borderStrong: 'rgba(255, 255, 255, 0.18)',
-  borderHighlight: 'rgba(255, 255, 255, 0.30)',
+  border: 'rgba(255, 255, 255, 0.08)',
+  borderSubtle: 'rgba(255, 255, 255, 0.04)',
+  borderStrong: 'rgba(255, 255, 255, 0.16)',
+  borderHighlight: 'rgba(255, 255, 255, 0.28)',
 
-  textPrimary: '#F4F5F8',
-  textSecondary: '#A2A5B5',
-  textMuted: '#6B6F82',
-  textDisabled: '#464958',
+  textPrimary: '#FFFFFF',
+  textSecondary: '#949CAE',
+  textMuted: '#5E6578',
+  textDisabled: '#3D4252',
 
-  primary: '#F4F5F8',
-  primaryForeground: '#0B0C10',
+  primary: '#FFFFFF',
+  primaryForeground: '#08090C',
 
-  // Signature Accents
-  accentOrange: '#FF5500',
-  accentOrangeBg: 'rgba(255, 85, 0, 0.14)',
-  accentOrangeBorder: 'rgba(255, 85, 0, 0.32)',
+  mint: '#00F5D4',
+  mintBg: 'rgba(0, 245, 212, 0.12)',
+  mintBorder: 'rgba(0, 245, 212, 0.28)',
 
-  accentCyan: '#00F0FF',
-  accentCyanBg: 'rgba(0, 240, 255, 0.12)',
-  accentCyanBorder: 'rgba(0, 240, 255, 0.30)',
-
-  accentLime: '#CCFF00',
-  accentLimeBg: 'rgba(204, 255, 0, 0.12)',
-  accentLimeBorder: 'rgba(204, 255, 0, 0.28)',
+  amethyst: '#A78BFA',
+  amethystBg: 'rgba(167, 139, 250, 0.12)',
+  amethystBorder: 'rgba(167, 139, 250, 0.28)',
 
   status: {
-    success: '#00F0FF',
-    successBg: 'rgba(0, 240, 255, 0.12)',
-    successBorder: 'rgba(0, 240, 255, 0.28)',
+    success: '#00F5D4',
+    successBg: 'rgba(0, 245, 212, 0.12)',
+    successBorder: 'rgba(0, 245, 212, 0.28)',
 
-    warning: '#FF8800',
-    warningBg: 'rgba(255, 136, 0, 0.12)',
-    warningBorder: 'rgba(255, 136, 0, 0.28)',
+    warning: '#F59E0B',
+    warningBg: 'rgba(245, 158, 11, 0.12)',
+    warningBorder: 'rgba(245, 158, 11, 0.28)',
 
-    danger: '#FF3344',
-    dangerBg: 'rgba(255, 51, 68, 0.12)',
-    dangerBorder: 'rgba(255, 51, 68, 0.28)',
+    danger: '#F43F5E',
+    dangerBg: 'rgba(244, 63, 94, 0.12)',
+    dangerBorder: 'rgba(244, 63, 94, 0.28)',
 
-    info: '#00E5FF',
-    infoBg: 'rgba(0, 229, 255, 0.12)',
-    infoBorder: 'rgba(0, 229, 255, 0.28)',
+    info: '#38BDF8',
+    infoBg: 'rgba(56, 189, 248, 0.12)',
+    infoBorder: 'rgba(56, 189, 248, 0.28)',
 
-    neutral: '#6B6F82',
-    neutralBg: 'rgba(107, 111, 130, 0.12)',
-    neutralBorder: 'rgba(107, 111, 130, 0.25)',
+    neutral: '#5E6578',
+    neutralBg: 'rgba(94, 101, 120, 0.12)',
+    neutralBorder: 'rgba(94, 101, 120, 0.24)',
   },
 
   sim: {
-    // CH 01: Electric Cyan
-    sim1: '#00F0FF',
-    sim1Bg: 'rgba(0, 240, 255, 0.14)',
-    sim1Border: 'rgba(0, 240, 255, 0.35)',
+    sim1: '#00F5D4',
+    sim1Bg: 'rgba(0, 245, 212, 0.12)',
+    sim1Border: 'rgba(0, 245, 212, 0.28)',
 
-    // CH 02: Vivid Safety Orange
-    sim2: '#FF5500',
-    sim2Bg: 'rgba(255, 85, 0, 0.14)',
-    sim2Border: 'rgba(255, 85, 0, 0.35)',
+    sim2: '#A78BFA',
+    sim2Bg: 'rgba(167, 139, 250, 0.12)',
+    sim2Border: 'rgba(167, 139, 250, 0.28)',
   },
 };
 
 export const lightThemeTokens: ThemeTokens = {
-  // Industrial Bone Gray / Cream Chassis
-  background: '#EAECEF',
-  backgroundSubtle: '#E2E5E9',
+  // Titanium Pearl Canvas
+  background: '#F8F9FB',
+  backgroundSubtle: '#F0F2F6',
   surface: '#FFFFFF',
-  surfaceSubdued: '#F2F4F7',
-  surfaceActive: '#DDE0E6',
-  surfaceHover: '#E6E9EE',
+  surfaceSubdued: '#F1F3F7',
+  surfaceActive: '#E2E6EF',
+  surfaceHover: '#EAEFF8',
 
-  border: 'rgba(0, 0, 0, 0.12)',
-  borderSubtle: 'rgba(0, 0, 0, 0.06)',
-  borderStrong: 'rgba(0, 0, 0, 0.22)',
-  borderHighlight: 'rgba(0, 0, 0, 0.35)',
+  border: 'rgba(0, 0, 0, 0.08)',
+  borderSubtle: 'rgba(0, 0, 0, 0.04)',
+  borderStrong: 'rgba(0, 0, 0, 0.16)',
+  borderHighlight: 'rgba(0, 0, 0, 0.28)',
 
-  textPrimary: '#111216',
-  textSecondary: '#4E5262',
-  textMuted: '#7A7E90',
-  textDisabled: '#A4A8B8',
+  textPrimary: '#0C0D12',
+  textSecondary: '#4A5064',
+  textMuted: '#7D8498',
+  textDisabled: '#A8AFBF',
 
-  primary: '#111216',
+  primary: '#0C0D12',
   primaryForeground: '#FFFFFF',
 
-  // Signature Accents
-  accentOrange: '#FF4500',
-  accentOrangeBg: 'rgba(255, 69, 0, 0.12)',
-  accentOrangeBorder: 'rgba(255, 69, 0, 0.28)',
+  mint: '#059669',
+  mintBg: 'rgba(5, 150, 105, 0.10)',
+  mintBorder: 'rgba(5, 150, 105, 0.25)',
 
-  accentCyan: '#0099AA',
-  accentCyanBg: 'rgba(0, 153, 170, 0.12)',
-  accentCyanBorder: 'rgba(0, 153, 170, 0.28)',
-
-  accentLime: '#779900',
-  accentLimeBg: 'rgba(119, 153, 0, 0.12)',
-  accentLimeBorder: 'rgba(119, 153, 0, 0.28)',
+  amethyst: '#7C3AED',
+  amethystBg: 'rgba(124, 58, 237, 0.10)',
+  amethystBorder: 'rgba(124, 58, 237, 0.25)',
 
   status: {
-    success: '#0099AA',
-    successBg: 'rgba(0, 153, 170, 0.10)',
-    successBorder: 'rgba(0, 153, 170, 0.25)',
+    success: '#059669',
+    successBg: 'rgba(5, 150, 105, 0.10)',
+    successBorder: 'rgba(5, 150, 105, 0.25)',
 
-    warning: '#D96600',
-    warningBg: 'rgba(217, 102, 0, 0.10)',
-    warningBorder: 'rgba(217, 102, 0, 0.25)',
+    warning: '#D97706',
+    warningBg: 'rgba(217, 119, 6, 0.10)',
+    warningBorder: 'rgba(217, 119, 6, 0.25)',
 
-    danger: '#D91E30',
-    dangerBg: 'rgba(217, 30, 48, 0.10)',
-    dangerBorder: 'rgba(217, 30, 48, 0.25)',
+    danger: '#E11D48',
+    dangerBg: 'rgba(225, 29, 72, 0.10)',
+    dangerBorder: 'rgba(225, 29, 72, 0.25)',
 
-    info: '#008899',
-    infoBg: 'rgba(0, 136, 153, 0.10)',
-    infoBorder: 'rgba(0, 136, 153, 0.25)',
+    info: '#0284C7',
+    infoBg: 'rgba(2, 132, 199, 0.10)',
+    infoBorder: 'rgba(2, 132, 199, 0.25)',
 
-    neutral: '#4E5262',
-    neutralBg: 'rgba(78, 82, 98, 0.10)',
-    neutralBorder: 'rgba(78, 82, 98, 0.22)',
+    neutral: '#4A5064',
+    neutralBg: 'rgba(74, 80, 100, 0.10)',
+    neutralBorder: 'rgba(74, 80, 100, 0.20)',
   },
 
   sim: {
-    sim1: '#0099AA',
-    sim1Bg: 'rgba(0, 153, 170, 0.12)',
-    sim1Border: 'rgba(0, 153, 170, 0.30)',
+    sim1: '#059669',
+    sim1Bg: 'rgba(5, 150, 105, 0.10)',
+    sim1Border: 'rgba(5, 150, 105, 0.25)',
 
-    sim2: '#FF4500',
-    sim2Bg: 'rgba(255, 69, 0, 0.12)',
-    sim2Border: 'rgba(255, 69, 0, 0.30)',
+    sim2: '#7C3AED',
+    sim2Bg: 'rgba(124, 58, 237, 0.10)',
+    sim2Border: 'rgba(124, 58, 237, 0.25)',
   },
 };
 
 export const BrandTheme = {
   colors: darkThemeTokens,
   radius: {
-    xs: 3,
-    sm: 5,
-    md: 8,
-    lg: 12,
-    xl: 16,
+    xs: 4,
+    sm: 6,
+    md: 10,
+    lg: 14,
+    xl: 18,
     full: 9999,
   },
   typography: {
-    headingTracking: 0.5,
+    headingTracking: -0.4,
     monoFont: 'monospace',
   },
 };
@@ -236,26 +220,26 @@ export type ThemeColor =
 
 export const Colors: Record<'light' | 'dark', Record<ThemeColor, string>> = {
   light: {
-    text: '#111216',
-    textSecondary: '#4E5262',
-    background: '#EAECEF',
+    text: '#0C0D12',
+    textSecondary: '#4A5064',
+    background: '#F8F9FB',
     backgroundElement: '#FFFFFF',
-    backgroundSelected: '#DDE0E6',
-    tint: '#111216',
-    icon: '#7A7E90',
-    tabIconDefault: '#A4A8B8',
-    tabIconSelected: '#111216',
+    backgroundSelected: '#E2E6EF',
+    tint: '#059669',
+    icon: '#7D8498',
+    tabIconDefault: '#A8AFBF',
+    tabIconSelected: '#059669',
   },
   dark: {
-    text: '#F4F5F8',
-    textSecondary: '#A2A5B5',
-    background: '#0B0C10',
-    backgroundElement: '#15161E',
-    backgroundSelected: '#1C1D27',
-    tint: '#00F0FF',
-    icon: '#A2A5B5',
-    tabIconDefault: '#6B6F82',
-    tabIconSelected: '#00F0FF',
+    text: '#FFFFFF',
+    textSecondary: '#949CAE',
+    background: '#08090C',
+    backgroundElement: '#12141C',
+    backgroundSelected: '#181B26',
+    tint: '#00F5D4',
+    icon: '#949CAE',
+    tabIconDefault: '#5E6578',
+    tabIconSelected: '#00F5D4',
   },
 };
 

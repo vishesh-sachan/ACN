@@ -153,12 +153,12 @@ export default function HomeScreen() {
 
   const handleClearHistory = () => {
     Alert.alert(
-      'Purge Signal Tape Database',
-      'This will erase all recorded call events from local device storage.',
+      'Clear Recorded Call Events',
+      'Are you sure you want to erase all call events stored in local device storage?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Purge Tape',
+          text: 'Clear All',
           style: 'destructive',
           onPress: async () => {
             await CallMonitorService.clearEventHistory();
@@ -176,7 +176,7 @@ export default function HomeScreen() {
   const hasWebhook = Boolean(webhookConfig.webhookUrl && webhookConfig.webhookUrl.startsWith('https://'));
 
   return (
-    <View style={[styles.chassis, { backgroundColor: theme.background, paddingTop: Math.max(insets.top, 12) }]}>
+    <View style={[styles.canvas, { backgroundColor: theme.background, paddingTop: Math.max(insets.top, 12) }]}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
         backgroundColor={theme.background}
@@ -188,51 +188,86 @@ export default function HomeScreen() {
           <RefreshControl
             refreshing={isLoading}
             onRefresh={loadData}
-            tintColor={theme.accentOrange}
-            colors={[theme.accentOrange]}
+            tintColor={theme.mint}
+            colors={[theme.mint]}
           />
         }>
-        {/* Hardware Brand Lockup Stencil */}
-        <View style={[styles.headerBay, { borderBottomColor: theme.borderStrong }]}>
-          <View>
-            <View style={styles.brandTitleRow}>
-              <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>ACN</Text>
-              <View style={[styles.revBadge, { backgroundColor: theme.surfaceSubdued, borderColor: theme.border }]}>
-                <Text style={[styles.revBadgeText, { color: theme.accentOrange }]}>
-                  {isMonitoringActive ? '● LIVE' : '○ STANDBY'}
-                </Text>
-              </View>
+        {/* Minimalist Command Header: Large bold ACN + Floating Pill */}
+        <View style={styles.header}>
+          <View style={styles.brandGroup}>
+            <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>ACN</Text>
+            <View
+              style={[
+                styles.floatingPill,
+                {
+                  backgroundColor: isMonitoringActive
+                    ? theme.mintBg
+                    : isMonitoringEnabled
+                    ? theme.status.warningBg
+                    : theme.surfaceSubdued,
+                  borderColor: isMonitoringActive
+                    ? theme.mintBorder
+                    : isMonitoringEnabled
+                    ? theme.status.warningBorder
+                    : theme.borderSubtle,
+                },
+              ]}>
+              <View
+                style={[
+                  styles.pulseDot,
+                  {
+                    backgroundColor: isMonitoringActive
+                      ? theme.mint
+                      : isMonitoringEnabled
+                      ? theme.status.warning
+                      : theme.textMuted,
+                  },
+                ]}
+              />
+              <Text
+                style={[
+                  styles.floatingPillText,
+                  {
+                    color: isMonitoringActive
+                      ? theme.mint
+                      : isMonitoringEnabled
+                      ? theme.status.warning
+                      : theme.textMuted,
+                  },
+                ]}>
+                {isMonitoringActive
+                  ? '24/7 Shield Active'
+                  : isMonitoringEnabled
+                  ? 'Setup Incomplete'
+                  : 'Shield Paused'}
+              </Text>
             </View>
-            <Text style={[styles.modelCode, { color: theme.textMuted }]}>
-              UNIT-01 // TELEMETRY DISPATCHER
-            </Text>
           </View>
 
-          <View style={styles.headerControls}>
-            {/* Theme Dial */}
+          <View style={styles.headerActions}>
             <TouchableOpacity
-              activeOpacity={0.7}
-              style={[styles.dialBtn, { backgroundColor: theme.surface, borderColor: theme.borderStrong }]}
+              style={[styles.iconBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
               onPress={toggleTheme}>
-              <Text style={[styles.dialText, { color: theme.textPrimary }]}>
-                {isDark ? 'NIT' : 'DAY'}
-              </Text>
+              <Feather
+                name={isDark ? 'sun' : 'moon'}
+                size={14}
+                color={theme.textSecondary}
+              />
             </TouchableOpacity>
 
-            {/* Setup Trigger */}
             <TouchableOpacity
-              activeOpacity={0.7}
-              style={[styles.setupBtn, { backgroundColor: theme.surface, borderColor: theme.borderStrong }]}
+              style={[styles.setupBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
               onPress={() => {
                 setSetupWizardStep(1);
                 setShowSetupWizard(true);
               }}>
-              <Text style={[styles.setupBtnText, { color: theme.textPrimary }]}>SETUP</Text>
+              <Feather name="sliders" size={13} color={theme.textSecondary} />
+              <Text style={[styles.setupBtnText, { color: theme.textSecondary }]}>Setup</Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* 1. Transmitter Console Module */}
+        {/* 1. Readiness Command Hero */}
         <SystemReadinessHero
           isEnabled={isMonitoringEnabled}
           isActive={isMonitoringActive}
@@ -246,10 +281,10 @@ export default function HomeScreen() {
           }}
         />
 
-        {/* 2. Digital Counter Strip */}
+        {/* 2. Clean 3-Part Glanceable Metric Strip */}
         <MetricCards counts={syncCounts} missedCount={missedCount} />
 
-        {/* 3. Signal Log Tape (Top 5 + Link to Full Buffer) */}
+        {/* 3. Grouped Call Activity Stream (Top 5 + View All) */}
         <CallEventList
           events={recentEvents}
           isLoading={isLoading}
@@ -290,81 +325,76 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  chassis: {
+  canvas: {
     flex: 1,
   },
   container: {
     flex: 1,
   },
   contentContainer: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     paddingBottom: 48,
   },
-  headerBay: {
+  header: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 10,
-    marginBottom: 10,
-    borderBottomWidth: 1,
+    alignItems: 'center',
+    marginBottom: 14,
+    marginTop: 4,
   },
-  brandTitleRow: {
+  brandGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
   brandTitle: {
-    fontFamily: BrandTheme.typography.monoFont,
     fontSize: 24,
     fontWeight: '900',
-    letterSpacing: 1,
+    letterSpacing: -0.8,
   },
-  revBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: BrandTheme.radius.xs,
+  floatingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: BrandTheme.radius.full,
     borderWidth: 1,
   },
-  revBadgeText: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+  pulseDot: {
+    width: 6,
+    height: 6,
+    borderRadius: BrandTheme.radius.full,
   },
-  modelCode: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 9.5,
+  floatingPillText: {
+    fontSize: 10.5,
     fontWeight: '700',
-    letterSpacing: 0.8,
-    marginTop: 2,
+    letterSpacing: 0.2,
   },
-  headerControls: {
+  headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  dialBtn: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: BrandTheme.radius.xs,
+  iconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: BrandTheme.radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
   },
-  dialText: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-  },
   setupBtn: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: BrandTheme.radius.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6.5,
+    borderRadius: BrandTheme.radius.md,
     borderWidth: 1,
   },
   setupBtnText: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.8,
+    fontSize: 11.5,
+    fontWeight: '600',
   },
 });

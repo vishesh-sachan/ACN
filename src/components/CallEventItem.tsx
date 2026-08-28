@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useAppTheme } from '@/context/ThemeContext';
 import { BrandTheme } from '@/constants/theme';
-import type { CallEventRecord, CallEventType } from 'acn-call-monitor';
+import type { CallEventRecord } from 'acn-call-monitor';
 
 interface CallEventItemProps {
   event: CallEventRecord;
@@ -14,224 +14,172 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
   const { theme } = useAppTheme();
 
   const isSim2 = event.simSlot === 1;
+  const isMissed =
+    event.eventType === 'incoming_missed' || event.eventType === 'incoming_rejected';
+  const isOutbound = event.direction === 'outbound';
 
-  const getEventTag = (type: CallEventType) => {
-    switch (type) {
-      case 'incoming_answered':
-        return { label: 'RX // ANSWERED', color: theme.accentCyan, bg: theme.accentCyanBg, border: theme.accentCyanBorder };
-      case 'incoming_missed':
-        return { label: 'RX // MISSED', color: theme.accentOrange, bg: theme.accentOrangeBg, border: theme.accentOrangeBorder };
-      case 'incoming_rejected':
-        return { label: 'RX // REJECTED', color: theme.status.danger, bg: theme.status.dangerBg, border: theme.status.dangerBorder };
-      case 'outgoing_answered':
-        return { label: 'TX // ANSWERED', color: theme.textPrimary, bg: theme.surfaceSubdued, border: theme.borderStrong };
-      case 'outgoing_cancelled':
-        return { label: 'TX // CANCELLED', color: theme.textMuted, bg: theme.surfaceSubdued, border: theme.borderSubtle };
-      case 'outgoing':
-        return { label: 'TX // OUTBOUND', color: theme.textPrimary, bg: theme.surfaceSubdued, border: theme.borderStrong };
-      default:
-        return { label: type.toUpperCase(), color: theme.textSecondary, bg: theme.surfaceSubdued, border: theme.borderSubtle };
-    }
-  };
-
-  const getSyncTag = (status: string) => {
-    switch (status) {
-      case 'SYNCED':
-        return { label: 'SYNCED', color: theme.accentCyan };
-      case 'SYNCING':
-        return { label: 'SENDING...', color: theme.textPrimary };
-      case 'FAILED':
-        return { label: 'ERR // RETRY', color: theme.status.danger };
-      case 'PENDING':
-      default:
-        return { label: 'BUFFERED', color: theme.accentOrange };
-    }
-  };
-
-  const formatStopwatch = (seconds: number) => {
-    if (seconds <= 0) return '00:00:00';
-    const hrs = Math.floor(seconds / 3600);
-    const mins = Math.floor((seconds % 3600) / 60);
+  const formatDuration = (seconds: number) => {
+    if (isMissed) return 'Missed';
+    if (seconds <= 0) return '0s';
+    const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
-    const p = (n: number) => String(n).padStart(2, '0');
-    return hrs > 0 ? `${p(hrs)}:${p(mins)}:${p(secs)}` : `00:${p(mins)}:${p(secs)}`;
+    if (mins > 0) {
+      return `${mins}m ${secs}s`;
+    }
+    return `${secs}s`;
   };
 
-  const formatClock = (timestampIso: string) => {
+  const formatTime = (isoString: string) => {
     try {
-      const d = new Date(timestampIso);
-      const hrs = String(d.getHours()).padStart(2, '0');
-      const mins = String(d.getMinutes()).padStart(2, '0');
-      const secs = String(d.getSeconds()).padStart(2, '0');
-      return `${hrs}:${mins}:${secs}`;
+      const d = new Date(isoString);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     } catch {
-      return timestampIso;
+      return isoString;
     }
   };
-
-  const tag = getEventTag(event.eventType);
-  const sync = getSyncTag(event.syncStatus);
 
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
+      activeOpacity={0.65}
       onPress={() => onPress?.(event)}
       style={[
-        styles.tapeStrip,
+        styles.rowContainer,
         {
           backgroundColor: theme.surface,
-          borderColor: theme.border,
+          borderColor: theme.borderSubtle,
         },
       ]}>
-      {/* Top Stencil Row */}
-      <View style={styles.topRow}>
-        <View style={styles.tagsGroup}>
-          {/* SIM Channel Badge */}
+      {/* Left: Direction Icon Circle */}
+      <View
+        style={[
+          styles.iconCircle,
+          {
+            backgroundColor: isMissed
+              ? theme.status.dangerBg
+              : isOutbound
+              ? theme.surfaceSubdued
+              : theme.mintBg,
+          },
+        ]}>
+        {isMissed ? (
+          <Feather name="arrow-down-left" size={13} color={theme.status.danger} />
+        ) : isOutbound ? (
+          <Feather name="arrow-up-right" size={13} color={theme.textSecondary} />
+        ) : (
+          <Feather name="arrow-down-left" size={13} color={theme.mint} />
+        )}
+      </View>
+
+      {/* Middle: Phone Number & Duration */}
+      <View style={styles.contentColumn}>
+        <View style={styles.topMetaRow}>
+          <Text style={[styles.phoneNumber, { color: theme.textPrimary }]}>
+            {event.phoneNumber}
+          </Text>
           <View
             style={[
-              styles.chBadge,
+              styles.simPill,
               {
                 backgroundColor: isSim2 ? theme.sim.sim2Bg : theme.sim.sim1Bg,
-                borderColor: isSim2 ? theme.sim.sim2Border : theme.sim.sim1Border,
               },
             ]}>
             <Text
               style={[
-                styles.chBadgeText,
+                styles.simPillText,
                 { color: isSim2 ? theme.sim.sim2 : theme.sim.sim1 },
               ]}>
-              {isSim2 ? 'CH 02' : 'CH 01'}
+              {isSim2 ? 'SIM 2' : 'SIM 1'}
             </Text>
           </View>
+        </View>
 
-          {/* Event Direction Tag */}
-          <View
+        <View style={styles.bottomMetaRow}>
+          <Text
             style={[
-              styles.eventTag,
-              {
-                backgroundColor: tag.bg,
-                borderColor: tag.border,
-              },
+              styles.durationText,
+              { color: isMissed ? theme.status.danger : theme.textSecondary },
             ]}>
-            <Text style={[styles.eventTagText, { color: tag.color }]}>{tag.label}</Text>
-          </View>
+            {formatDuration(event.durationSeconds)}
+          </Text>
+          <Text style={[styles.dotDivider, { color: theme.textMuted }]}>•</Text>
+          <Text style={[styles.timeText, { color: theme.textMuted }]}>
+            {formatTime(event.timestamp)}
+          </Text>
         </View>
-
-        {/* Sync Status Code */}
-        <Text style={[styles.syncStatusText, { color: sync.color }]}>{sync.label}</Text>
       </View>
 
-      {/* Main Caller Number & Stopwatch */}
-      <View style={styles.mainRow}>
-        <Text style={[styles.phoneNumber, { color: theme.textPrimary }]}>{event.phoneNumber}</Text>
-        <Text style={[styles.stopwatchText, { color: theme.textSecondary }]}>
-          {formatStopwatch(event.durationSeconds)}
-        </Text>
-      </View>
-
-      {/* Footer Log Stencil */}
-      <View style={styles.footerRow}>
-        <Text style={[styles.timestampText, { color: theme.textMuted }]}>
-          LOG // {formatClock(event.timestamp)}
-        </Text>
-        <View style={styles.footerRight}>
-          <Text style={[styles.inspectHint, { color: theme.textMuted }]}>INSPECT</Text>
-          <Feather name="chevron-right" size={12} color={theme.textMuted} />
-        </View>
+      {/* Right: Delivery Status Indicator */}
+      <View style={styles.rightColumn}>
+        {event.syncStatus === 'SYNCED' ? (
+          <Feather name="check" size={13} color={theme.mint} />
+        ) : event.syncStatus === 'FAILED' ? (
+          <Feather name="alert-circle" size={13} color={theme.status.danger} />
+        ) : (
+          <Feather name="clock" size={12} color={theme.status.warning} />
+        )}
       </View>
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
-  tapeStrip: {
-    borderRadius: BrandTheme.radius.xs,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 7,
-    borderWidth: 1,
-  },
-  topRow: {
+  rowContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: BrandTheme.radius.md,
+    borderWidth: 1,
     marginBottom: 6,
   },
-  tagsGroup: {
+  iconCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: BrandTheme.radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  contentColumn: {
+    flex: 1,
+  },
+  topMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-  },
-  chBadge: {
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-    borderRadius: 2,
-    borderWidth: 1,
-  },
-  chBadgeText: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  eventTag: {
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: 2,
-    borderWidth: 1,
-  },
-  eventTagText: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 8.5,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  syncStatusText: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
-  mainRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
+    marginBottom: 2,
   },
   phoneNumber: {
     fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: 0.6,
-    fontVariant: ['tabular-nums'],
-  },
-  stopwatchText: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '700',
-    letterSpacing: 0.5,
     fontVariant: ['tabular-nums'],
   },
-  footerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  simPill: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: BrandTheme.radius.xs,
   },
-  timestampText: {
-    fontFamily: BrandTheme.typography.monoFont,
+  simPillText: {
     fontSize: 9.5,
     fontWeight: '700',
-    letterSpacing: 0.4,
   },
-  footerRight: {
+  bottomMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: 4,
   },
-  inspectHint: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 8.5,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+  durationText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  dotDivider: {
+    fontSize: 10,
+  },
+  timeText: {
+    fontSize: 11,
+  },
+  rightColumn: {
+    marginLeft: 8,
   },
 });

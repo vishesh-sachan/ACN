@@ -9,70 +9,44 @@ interface MetricCardsProps {
   missedCount: number;
 }
 
-export const MetricCards: React.FC<MetricCardsProps> = ({ counts, missedCount }) => {
+export const MetricCards: React.FC<MetricCardsProps> = ({ counts }) => {
   const { theme } = useAppTheme();
-  const syncRate =
+  const deliveryRate =
     counts.total === 0 ? 100 : Math.round((counts.synced / counts.total) * 100);
 
-  const padNum = (num: number, digits: number = 4) => {
-    return String(num).padStart(digits, '0');
-  };
-
   return (
-    <View style={[styles.counterModule, { backgroundColor: theme.surface, borderColor: theme.borderStrong }]}>
-      {/* 1. Dispatched Count */}
-      <View style={[styles.counterCell, { borderRightColor: theme.borderSubtle, borderBottomColor: theme.borderSubtle }]}>
-        <Text style={[styles.labelStencil, { color: theme.textMuted }]}>TOTAL EVENTS</Text>
-        <Text style={[styles.digitDisplay, { color: theme.textPrimary }]}>
-          {padNum(counts.total)}
+    <View style={[styles.stripContainer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      {/* 1. Dispatched */}
+      <View style={[styles.segment, { borderRightColor: theme.borderSubtle }]}>
+        <Text style={[styles.metricValue, { color: theme.textPrimary }]}>
+          {counts.synced}
         </Text>
-        <Text style={[styles.microUnit, { color: theme.accentCyan }]}>SIM LOGGED</Text>
+        <Text style={[styles.metricLabel, { color: theme.textMuted }]}>
+          Dispatched
+        </Text>
       </View>
 
       {/* 2. Delivery Rate */}
-      <View style={[styles.counterCell, { borderBottomColor: theme.borderSubtle }]}>
-        <Text style={[styles.labelStencil, { color: theme.textMuted }]}>INTEGRITY</Text>
-        <Text style={[styles.digitDisplay, { color: theme.accentCyan }]}>
-          {syncRate}%
+      <View style={[styles.segment, { borderRightColor: theme.borderSubtle }]}>
+        <Text style={[styles.metricValue, { color: theme.mint }]}>
+          {deliveryRate}%
         </Text>
-        <Text style={[styles.microUnit, { color: theme.accentCyan }]}>{counts.synced} DISPATCHED</Text>
-      </View>
-
-      {/* 3. Buffer Queue */}
-      <View style={[styles.counterCell, { borderRightColor: theme.borderSubtle }]}>
-        <Text style={[styles.labelStencil, { color: theme.textMuted }]}>BUFFER QUEUE</Text>
-        <Text
-          style={[
-            styles.digitDisplay,
-            { color: counts.pending > 0 ? theme.accentOrange : theme.textPrimary },
-          ]}>
-          {padNum(counts.pending)}
-        </Text>
-        <Text
-          style={[
-            styles.microUnit,
-            { color: counts.pending > 0 ? theme.accentOrange : theme.textMuted },
-          ]}>
-          {counts.pending > 0 ? 'HOLDING' : 'CLEARED'}
+        <Text style={[styles.metricLabel, { color: theme.textMuted }]}>
+          Delivery
         </Text>
       </View>
 
-      {/* 4. Unanswered / Missed */}
-      <View style={styles.counterCell}>
-        <Text style={[styles.labelStencil, { color: theme.textMuted }]}>UNANSWERED</Text>
+      {/* 3. In Queue */}
+      <View style={styles.segment}>
         <Text
           style={[
-            styles.digitDisplay,
-            { color: missedCount > 0 ? theme.accentOrange : theme.textPrimary },
+            styles.metricValue,
+            { color: counts.pending > 0 ? theme.status.warning : theme.textPrimary },
           ]}>
-          {padNum(missedCount)}
+          {counts.pending}
         </Text>
-        <Text
-          style={[
-            styles.microUnit,
-            { color: missedCount > 0 ? theme.accentOrange : theme.textMuted },
-          ]}>
-          {missedCount > 0 ? 'ATTN NEEDED' : 'ZERO MISSED'}
+        <Text style={[styles.metricLabel, { color: theme.textMuted }]}>
+          In Queue
         </Text>
       </View>
     </View>
@@ -80,40 +54,32 @@ export const MetricCards: React.FC<MetricCardsProps> = ({ counts, missedCount })
 };
 
 const styles = StyleSheet.create({
-  counterModule: {
+  stripContainer: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
     borderRadius: BrandTheme.radius.md,
     borderWidth: 1,
-    marginBottom: 12,
-    overflow: 'hidden',
+    paddingVertical: 12,
+    marginBottom: 16,
   },
-  counterCell: {
-    width: '50%',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+  segment: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRightWidth: 1,
-    borderBottomWidth: 1,
+    paddingHorizontal: 8,
   },
-  labelStencil: {
+  metricValue: {
     fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 9,
+    fontSize: 20,
     fontWeight: '800',
-    letterSpacing: 0.8,
-    marginBottom: 3,
-  },
-  digitDisplay: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 22,
-    fontWeight: '900',
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
-    marginBottom: 1,
+    marginBottom: 2,
   },
-  microUnit: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 8.5,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+  metricLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.2,
   },
 });

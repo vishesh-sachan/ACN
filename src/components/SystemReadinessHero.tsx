@@ -29,7 +29,6 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
   const hasPerms =
     permissions.readPhoneState && permissions.readCallLog && permissions.readPhoneNumbers;
 
-  // Readiness score
   const readyChecks = [hasPerms, hasWebhook, isBatteryOptimized];
   const passedCount = readyChecks.filter(Boolean).length;
   const isAllOptimal = passedCount === 3 && isActive;
@@ -44,119 +43,105 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
   return (
     <View
       style={[
-        styles.unitBay,
+        styles.heroCard,
         {
           backgroundColor: theme.surface,
-          borderColor: theme.borderStrong,
+          borderColor: theme.border,
         },
       ]}>
-      {/* Unit Header Stencil */}
-      <View style={[styles.stencilHeader, { borderBottomColor: theme.borderSubtle }]}>
-        <View style={styles.stencilLeft}>
-          <Text style={[styles.stencilCode, { color: theme.textMuted }]}>
-            SYS.01 // TRANSMITTER
-          </Text>
-          <View
-            style={[
-              styles.ledDot,
-              {
-                backgroundColor: isActive
-                  ? theme.accentOrange
-                  : isEnabled
-                  ? theme.status.warning
-                  : theme.textDisabled,
-              },
-            ]}
-          />
-        </View>
-
-        <Text style={[styles.clockFreq, { color: theme.textMuted }]}>
-          {isActive ? 'ARMED // 24.7' : 'STANDBY'}
-        </Text>
-      </View>
-
-      {/* Main Console Section */}
-      <View style={styles.consoleBody}>
-        <View style={styles.statusDisplay}>
-          <Text style={[styles.unitHeadline, { color: theme.textPrimary }]}>
+      {/* Top Header Row with Switch */}
+      <View style={styles.topRow}>
+        <View style={styles.titleColumn}>
+          <View style={styles.statusBadgeRow}>
+            <View
+              style={[
+                styles.statusDot,
+                {
+                  backgroundColor: isActive
+                    ? theme.mint
+                    : isEnabled
+                    ? theme.status.warning
+                    : theme.textMuted,
+                },
+              ]}
+            />
+            <Text style={[styles.statusText, { color: theme.textMuted }]}>
+              {isActive
+                ? 'SYSTEM ACTIVE'
+                : isEnabled
+                ? 'ACTION REQUIRED'
+                : 'MONITORING PAUSED'}
+            </Text>
+          </View>
+          <Text style={[styles.headline, { color: theme.textPrimary }]}>
             {isActive
-              ? 'DISPATCHER ARMED'
+              ? '24/7 Call Telemetry'
               : isEnabled
-              ? 'CALIBRATION REQUIRED'
-              : 'TRANSMITTER OFF'}
-          </Text>
-          <Text style={[styles.subStatus, { color: theme.textSecondary }]}>
-            {isActive
-              ? 'Listening on SIM channels & streaming to webhook'
-              : isEnabled
-              ? 'Grant required hardware sensor permissions'
-              : 'Monitoring is paused. No events recorded'}
+              ? 'Setup Incomplete'
+              : 'Monitoring Paused'}
           </Text>
         </View>
 
-        {/* Mechanical Switch */}
         <Switch
           value={isEnabled}
           onValueChange={onToggleMonitoring}
           trackColor={{
             false: theme.surfaceActive,
-            true: theme.accentOrange,
+            true: theme.mint,
           }}
           thumbColor="#FFFFFF"
         />
       </View>
 
-      {/* Telemetry LED Indicators Row */}
-      <View style={[styles.ledMatrixRow, { backgroundColor: theme.surfaceSubdued, borderColor: theme.borderSubtle }]}>
-        {/* 1. Call Detection Sensor */}
+      {/* 3 Low-Profile Health Check Pills */}
+      <View style={styles.pillsRow}>
+        {/* 1. Call Detection */}
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => onOpenSetupWizard(1)}
           style={[
-            styles.telemetryPill,
+            styles.healthPill,
             {
-              backgroundColor: hasPerms ? theme.accentCyanBg : theme.accentOrangeBg,
-              borderColor: hasPerms ? theme.accentCyanBorder : theme.accentOrangeBorder,
+              backgroundColor: hasPerms ? theme.mintBg : theme.surfaceSubdued,
+              borderColor: hasPerms ? theme.mintBorder : theme.borderSubtle,
             },
           ]}>
-          <View
-            style={[
-              styles.microLed,
-              { backgroundColor: hasPerms ? theme.accentCyan : theme.accentOrange },
-            ]}
+          <Feather
+            name={hasPerms ? 'check' : 'alert-circle'}
+            size={11}
+            color={hasPerms ? theme.mint : theme.status.warning}
           />
           <Text
             style={[
-              styles.telemetryPillText,
-              { color: hasPerms ? theme.accentCyan : theme.accentOrange },
+              styles.healthPillText,
+              { color: hasPerms ? theme.mint : theme.textMuted },
             ]}>
-            RX/TX SENSOR
+            Call Sensors
           </Text>
         </TouchableOpacity>
 
-        {/* 2. Webhook Gateway */}
+        {/* 2. Webhook Linked */}
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => onOpenSetupWizard(2)}
           style={[
-            styles.telemetryPill,
+            styles.healthPill,
             {
-              backgroundColor: hasWebhook ? theme.accentCyanBg : theme.accentOrangeBg,
-              borderColor: hasWebhook ? theme.accentCyanBorder : theme.accentOrangeBorder,
+              backgroundColor: hasWebhook ? theme.mintBg : theme.surfaceSubdued,
+              borderColor: hasWebhook ? theme.mintBorder : theme.borderSubtle,
             },
           ]}>
-          <View
-            style={[
-              styles.microLed,
-              { backgroundColor: hasWebhook ? theme.accentCyan : theme.accentOrange },
-            ]}
+          <Feather
+            name={hasWebhook ? 'check' : 'alert-circle'}
+            size={11}
+            color={hasWebhook ? theme.mint : theme.status.warning}
           />
           <Text
             style={[
-              styles.telemetryPillText,
-              { color: hasWebhook ? theme.accentCyan : theme.accentOrange },
+              styles.healthPillText,
+              { color: hasWebhook ? theme.mint : theme.textMuted },
             ]}>
-            HTTPS GATEWAY
+            Webhook Link
           </Text>
         </TouchableOpacity>
 
@@ -165,24 +150,23 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
           activeOpacity={0.7}
           onPress={() => onOpenSetupWizard(3)}
           style={[
-            styles.telemetryPill,
+            styles.healthPill,
             {
-              backgroundColor: isBatteryOptimized ? theme.accentCyanBg : theme.accentOrangeBg,
-              borderColor: isBatteryOptimized ? theme.accentCyanBorder : theme.accentOrangeBorder,
+              backgroundColor: isBatteryOptimized ? theme.mintBg : theme.surfaceSubdued,
+              borderColor: isBatteryOptimized ? theme.mintBorder : theme.borderSubtle,
             },
           ]}>
-          <View
-            style={[
-              styles.microLed,
-              { backgroundColor: isBatteryOptimized ? theme.accentCyan : theme.accentOrange },
-            ]}
+          <Feather
+            name={isBatteryOptimized ? 'shield' : 'alert-triangle'}
+            size={11}
+            color={isBatteryOptimized ? theme.mint : theme.status.warning}
           />
           <Text
             style={[
-              styles.telemetryPillText,
-              { color: isBatteryOptimized ? theme.accentCyan : theme.accentOrange },
+              styles.healthPillText,
+              { color: isBatteryOptimized ? theme.mint : theme.textMuted },
             ]}>
-            BG SHIELD
+            BG Shield
           </Text>
         </TouchableOpacity>
       </View>
@@ -191,9 +175,9 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => onOpenSetupWizard(getFirstIncompleteStep())}
-          style={[styles.resolveBanner, { borderTopColor: theme.borderSubtle }]}>
-          <Text style={[styles.resolveBannerText, { color: theme.accentOrange }]}>
-            CALIBRATE SYSTEM [{passedCount}/3 READY] →
+          style={[styles.resolveBanner, { backgroundColor: theme.surfaceSubdued }]}>
+          <Text style={[styles.resolveBannerText, { color: theme.mint }]}>
+            Complete Setup ({passedCount}/3 Ready) →
           </Text>
         </TouchableOpacity>
       )}
@@ -202,101 +186,70 @@ export const SystemReadinessHero: React.FC<SystemReadinessHeroProps> = ({
 };
 
 const styles = StyleSheet.create({
-  unitBay: {
-    borderRadius: BrandTheme.radius.md,
+  heroCard: {
+    borderRadius: BrandTheme.radius.lg,
+    padding: 16,
     borderWidth: 1,
     marginBottom: 12,
-    overflow: 'hidden',
   },
-  stencilHeader: {
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderBottomWidth: 1,
+    marginBottom: 14,
   },
-  stencilLeft: {
+  titleColumn: {
+    flex: 1,
+  },
+  statusBadgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    marginBottom: 3,
   },
-  stencilCode: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-  },
-  ledDot: {
+  statusDot: {
     width: 6,
     height: 6,
     borderRadius: BrandTheme.radius.full,
   },
-  clockFreq: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 9.5,
+  statusText: {
+    fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
   },
-  consoleBody: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+  headline: {
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: -0.4,
   },
-  statusDisplay: {
-    flex: 1,
-    marginRight: 10,
-  },
-  unitHeadline: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  subStatus: {
-    fontSize: 11,
-    lineHeight: 15,
-  },
-  ledMatrixRow: {
+  pillsRow: {
     flexDirection: 'row',
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderTopWidth: 1,
   },
-  telemetryPill: {
+  healthPill: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 5,
-    borderRadius: BrandTheme.radius.xs,
+    gap: 4.5,
+    paddingVertical: 6,
+    paddingHorizontal: 6,
+    borderRadius: BrandTheme.radius.sm,
     borderWidth: 1,
   },
-  microLed: {
-    width: 4.5,
-    height: 4.5,
-    borderRadius: BrandTheme.radius.full,
-  },
-  telemetryPillText: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 8.5,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+  healthPillText: {
+    fontSize: 10.5,
+    fontWeight: '600',
   },
   resolveBanner: {
-    paddingVertical: 8,
+    marginTop: 10,
+    paddingVertical: 7,
+    borderRadius: BrandTheme.radius.sm,
     alignItems: 'center',
-    borderTopWidth: 1,
+    justifyContent: 'center',
   },
   resolveBannerText: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.8,
+    fontSize: 11.5,
+    fontWeight: '700',
   },
 });

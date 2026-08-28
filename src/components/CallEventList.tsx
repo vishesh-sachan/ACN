@@ -38,48 +38,45 @@ export const CallEventList: React.FC<CallEventListProps> = ({
 
   return (
     <View style={styles.container}>
-      {/* Hardware Stencil Header Bar */}
+      {/* Header Row */}
       <TouchableOpacity
         activeOpacity={0.7}
         onPress={() => setShowAllCallsModal(true)}
-        style={[
-          styles.headerBar,
-          {
-            backgroundColor: theme.surfaceSubdued,
-            borderColor: theme.borderStrong,
-          },
-        ]}>
+        style={styles.headerBar}>
         <View style={styles.headerLeft}>
-          <Text style={[styles.logIndicator, { color: theme.accentOrange }]}>●</Text>
-          <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
-            SIGNAL LOG TAPE
+          <Text style={[styles.headerTitle, { color: theme.textSecondary }]}>
+            RECENT ACTIVITY
           </Text>
           <View
             style={[
-              styles.countTag,
-              { backgroundColor: theme.surface, borderColor: theme.borderSubtle },
+              styles.countPill,
+              { backgroundColor: theme.surfaceSubdued },
             ]}>
-            <Text style={[styles.countTagText, { color: theme.textSecondary }]}>
-              {top5Events.length}/{events.length}
+            <Text style={[styles.countPillText, { color: theme.textMuted }]}>
+              {events.length}
             </Text>
           </View>
         </View>
 
         <View style={styles.headerRight}>
-          <Text style={[styles.viewAllText, { color: theme.accentCyan }]}>
-            VIEW ALL →
+          <Text style={[styles.viewAllText, { color: theme.mint }]}>
+            View All
           </Text>
+          <Feather name="arrow-right" size={12} color={theme.mint} />
         </View>
       </TouchableOpacity>
 
       {/* Top 5 Calls / Empty State */}
       {top5Events.length === 0 ? (
-        <View style={[styles.emptyBay, { backgroundColor: theme.surface, borderColor: theme.borderSubtle }]}>
-          <Text style={[styles.emptyAscii, { color: theme.textMuted }]}>
-            [ NO SIGNAL ACTIVITY CAPTURED ]
+        <View style={[styles.emptyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View style={[styles.emptyIconCircle, { backgroundColor: theme.surfaceSubdued }]}>
+            <Feather name="phone-call" size={18} color={theme.textMuted} />
+          </View>
+          <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
+            No call activity yet
           </Text>
-          <Text style={[styles.emptySub, { color: theme.textSecondary }]}>
-            Transmitter armed. Incoming & outgoing SIM calls will stream directly into this tape buffer.
+          <Text style={[styles.emptySubtitle, { color: theme.textMuted }]}>
+            Calls on monitored SIM cards will appear here in real time.
           </Text>
         </View>
       ) : (
@@ -96,8 +93,8 @@ export const CallEventList: React.FC<CallEventListProps> = ({
             <RefreshControl
               refreshing={isLoading}
               onRefresh={onRefresh}
-              tintColor={theme.accentOrange}
-              colors={[theme.accentOrange]}
+              tintColor={theme.mint}
+              colors={[theme.mint]}
             />
           }
           scrollEnabled={false}
@@ -134,66 +131,62 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: BrandTheme.radius.xs,
-    borderWidth: 1,
+    paddingVertical: 6,
     marginBottom: 8,
+    paddingHorizontal: 2,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-  },
-  logIndicator: {
-    fontSize: 10,
+    gap: 6,
   },
   headerTitle: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 0.8,
+    fontSize: 11.5,
+    fontWeight: '700',
+    letterSpacing: 0.6,
   },
-  countTag: {
-    paddingHorizontal: 5,
+  countPill: {
+    paddingHorizontal: 6,
     paddingVertical: 1,
-    borderRadius: 2,
-    borderWidth: 1,
+    borderRadius: BrandTheme.radius.full,
   },
-  countTagText: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 9,
+  countPillText: {
+    fontSize: 10,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 3,
   },
   viewAllText: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.6,
+    fontSize: 11.5,
+    fontWeight: '600',
   },
-  emptyBay: {
-    borderRadius: BrandTheme.radius.xs,
-    padding: 22,
+  emptyCard: {
+    borderRadius: BrandTheme.radius.lg,
+    padding: 24,
     alignItems: 'center',
     borderWidth: 1,
   },
-  emptyAscii: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    marginBottom: 6,
+  emptyIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: BrandTheme.radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
   },
-  emptySub: {
-    fontSize: 11,
+  emptyTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  emptySubtitle: {
+    fontSize: 11.5,
     textAlign: 'center',
+    maxWidth: 240,
     lineHeight: 16,
-    maxWidth: 270,
   },
 });

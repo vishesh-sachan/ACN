@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  FlatList,
   Modal,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -44,37 +44,72 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEvent, setSelectedEvent] = useState<CallEventRecord | null>(null);
 
-  const filteredEvents = events.filter((ev) => {
-    // 1. Search Query
-    if (searchQuery.trim().length > 0) {
-      const q = searchQuery.trim().toLowerCase();
-      const matchPhone = ev.phoneNumber.toLowerCase().includes(q);
-      const matchId = ev.eventId.toLowerCase().includes(q);
-      if (!matchPhone && !matchId) return false;
-    }
+  const filteredEvents = useMemo(() => {
+    return events.filter((ev) => {
+      // 1. Search Query
+      if (searchQuery.trim().length > 0) {
+        const q = searchQuery.trim().toLowerCase();
+        const matchPhone = ev.phoneNumber.toLowerCase().includes(q);
+        const matchId = ev.eventId.toLowerCase().includes(q);
+        if (!matchPhone && !matchId) return false;
+      }
 
-    // 2. Category Filter
-    switch (filter) {
-      case 'INCOMING':
-        return ev.direction === 'inbound' && ev.eventType.includes('answered');
-      case 'MISSED':
-        return ev.eventType === 'incoming_missed' || ev.eventType === 'incoming_rejected';
-      case 'OUTGOING':
-        return ev.direction === 'outbound';
-      case 'PENDING':
-        return ev.syncStatus === 'PENDING' || ev.syncStatus === 'FAILED';
-      case 'ALL':
-      default:
-        return true;
-    }
-  });
+      // 2. Category Filter
+      switch (filter) {
+        case 'INCOMING':
+          return ev.direction === 'inbound' && ev.eventType.includes('answered');
+        case 'MISSED':
+          return ev.eventType === 'incoming_missed' || ev.eventType === 'incoming_rejected';
+        case 'OUTGOING':
+          return ev.direction === 'outbound';
+        case 'PENDING':
+          return ev.syncStatus === 'PENDING' || ev.syncStatus === 'FAILED';
+        case 'ALL':
+        default:
+          return true;
+      }
+    });
+  }, [events, searchQuery, filter]);
+
+  // Group events by TODAY, YESTERDAY, EARLIER
+  const groupedEvents = useMemo(() => {
+    const today = new Date();
+    const todayStr = today.toDateString();
+    
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = yesterday.toDateString();
+
+    const groups: { title: string; data: CallEventRecord[] }[] = [];
+    const todayList: CallEventRecord[] = [];
+    const yesterdayList: CallEventRecord[] = [];
+    const earlierList: CallEventRecord[] = [];
+
+    filteredEvents.forEach((ev) => {
+      const d = new Date(ev.timestamp);
+      const dStr = d.toDateString();
+      if (dStr === todayStr) {
+        todayList.push(ev);
+      } else if (dStr === yesterdayStr) {
+        yesterdayList.push(ev);
+      } else {
+        earlierList.push(ev);
+      }
+    });
+
+    if (todayList.length > 0) groups.push({ title: 'TODAY', data: todayList });
+    if (yesterdayList.length > 0) groups.push({ title: 'YESTERDAY', data: yesterdayList });
+    if (earlierList.length > 0) groups.push({ title: 'EARLIER', data: earlierList });
+
+    return groups;
+  }, [filteredEvents]);
 
   const filterOptions: { label: string; key: FilterCategory }[] = [
-    { label: 'ALL LOGS', key: 'ALL' },
-    { label: 'ANSWERED', key: 'INCOMING' },
-    { label: 'MISSED', key: 'MISSED' },
-    { label: 'OUTBOUND', key: 'OUTGOING' },
-    { label: 'QUEUED', key: 'PENDING' },
+    { label: 'All', key: 'ALL' },
+    { label: 'Answered', key: 'INCOMING' },
+    { label: 'Missed', key: 'MISSED' },
+    { label: 'Outbound', key: 'OUTGOING' },
+    { label: 'In Queue', key: 'PENDING' },
   ];
 
   return (
@@ -88,28 +123,29 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
             paddingBottom: Math.max(insets.bottom, 12),
           },
         ]}>
-        {/* Hardware Stencil Top Header */}
-        <View style={[styles.header, { borderBottomColor: theme.borderStrong, backgroundColor: theme.surfaceSubdued }]}>
+        {/* Header */}
+        <View style={[styles.header, { borderBottomColor: theme.border }]}>
           <TouchableOpacity
-            style={[styles.backBtn, { backgroundColor: theme.surface, borderColor: theme.borderStrong }]}
+            style={[styles.backBtn, { backgroundColor: theme.surfaceSubdued }]}
             onPress={onClose}>
             <Feather name="arrow-left" size={15} color={theme.textPrimary} />
           </TouchableOpacity>
 
           <View style={styles.headerTitleGroup}>
             <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
-              SIGNAL TAPE BUFFER
+              Call History
             </Text>
-            <Text style={[styles.headerSubtitle, { color: theme.accentCyan }]}>
-              {filteredEvents.length} FRAMES CAPTURED
+            <Text style={[styles.headerSubtitle, { color: theme.textMuted }]}>
+              {filteredEvents.length} recorded events
             </Text>
           </View>
 
           {events.length > 0 ? (
             <TouchableOpacity
-              style={[styles.clearBtn, { backgroundColor: theme.status.dangerBg, borderColor: theme.status.dangerBorder }]}
+              style={[styles.clearBtn, { backgroundColor: theme.status.dangerBg }]}
               onPress={onClearHistory}>
-              <Text style={[styles.clearText, { color: theme.status.danger }]}>PURGE</Text>
+              <Feather name="trash-2" size={11} color={theme.status.danger} />
+              <Text style={[styles.clearText, { color: theme.status.danger }]}>Clear</Text>
             </TouchableOpacity>
           ) : (
             <View style={{ width: 32 }} />
@@ -118,11 +154,11 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
 
         <View style={styles.content}>
           {/* Search Input Bar */}
-          <View style={[styles.searchBar, { backgroundColor: theme.surface, borderColor: theme.borderStrong }]}>
-            <Text style={[styles.searchPrompt, { color: theme.accentOrange }]}>&gt;</Text>
+          <View style={[styles.searchBar, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Feather name="search" size={14} color={theme.textMuted} />
             <TextInput
               style={[styles.searchInput, { color: theme.textPrimary }]}
-              placeholder="SEARCH TEL.NUM OR UUID..."
+              placeholder="Search by phone number..."
               placeholderTextColor={theme.textMuted}
               value={searchQuery}
               onChangeText={setSearchQuery}
@@ -136,7 +172,7 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
             )}
           </View>
 
-          {/* Filter Category Tabs */}
+          {/* Filter Category Chips */}
           <View style={styles.filterRow}>
             {filterOptions.map((opt) => {
               const isActive = filter === opt.key;
@@ -163,36 +199,46 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
             })}
           </View>
 
-          {/* Call Feed */}
+          {/* Grouped Call Feed */}
           {filteredEvents.length === 0 ? (
             <View style={[styles.emptyContainer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <Text style={[styles.emptyAscii, { color: theme.textMuted }]}>
-                [ NO SIGNAL ENTRIES FOUND ]
+              <View style={[styles.emptyIconCircle, { backgroundColor: theme.surfaceSubdued }]}>
+                <Feather name="phone-call" size={20} color={theme.textMuted} />
+              </View>
+              <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
+                No call records found
               </Text>
-              <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
+              <Text style={[styles.emptySubtitle, { color: theme.textMuted }]}>
                 Try adjusting search keywords or category filters.
               </Text>
             </View>
           ) : (
-            <FlatList
-              data={filteredEvents}
-              keyExtractor={(item) => item.eventId}
-              renderItem={({ item }) => (
-                <CallEventItem
-                  event={item}
-                  onPress={(ev) => setSelectedEvent(ev)}
-                />
-              )}
+            <ScrollView
+              showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingBottom: 32 }}
               refreshControl={
                 <RefreshControl
                   refreshing={isLoading}
                   onRefresh={onRefresh}
-                  tintColor={theme.accentOrange}
-                  colors={[theme.accentOrange]}
+                  tintColor={theme.mint}
+                  colors={[theme.mint]}
                 />
-              }
-            />
+              }>
+              {groupedEvents.map((group) => (
+                <View key={group.title} style={styles.groupSection}>
+                  <Text style={[styles.groupTitle, { color: theme.textMuted }]}>
+                    {group.title}
+                  </Text>
+                  {group.data.map((ev) => (
+                    <CallEventItem
+                      key={ev.eventId}
+                      event={ev}
+                      onPress={(item) => setSelectedEvent(item)}
+                    />
+                  ))}
+                </View>
+              ))}
+            </ScrollView>
           )}
         </View>
 
@@ -216,15 +262,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderBottomWidth: 1,
   },
   backBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: BrandTheme.radius.xs,
-    borderWidth: 1,
+    width: 32,
+    height: 32,
+    borderRadius: BrandTheme.radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -232,89 +277,94 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 0.8,
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: -0.3,
   },
   headerSubtitle: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    fontSize: 11,
     marginTop: 1,
   },
   clearBtn: {
-    paddingHorizontal: 7,
-    paddingVertical: 3.5,
-    borderRadius: BrandTheme.radius.xs,
-    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: BrandTheme.radius.sm,
   },
   clearText: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.6,
+    fontSize: 11,
+    fontWeight: '700',
   },
   content: {
     flex: 1,
-    padding: 14,
+    padding: 16,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: BrandTheme.radius.xs,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderRadius: BrandTheme.radius.md,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
     borderWidth: 1,
-    marginBottom: 8,
-  },
-  searchPrompt: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 13,
-    fontWeight: '900',
+    marginBottom: 10,
   },
   searchInput: {
     flex: 1,
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 12,
+    fontSize: 13,
     padding: 0,
   },
   filterRow: {
     flexDirection: 'row',
-    gap: 5,
-    marginBottom: 10,
+    gap: 6,
+    marginBottom: 14,
     flexWrap: 'wrap',
   },
   filterChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: BrandTheme.radius.xs,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: BrandTheme.radius.sm,
     borderWidth: 1,
   },
   filterChipText: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  groupSection: {
+    marginBottom: 14,
+  },
+  groupTitle: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    marginBottom: 6,
+    paddingLeft: 2,
   },
   emptyContainer: {
-    borderRadius: BrandTheme.radius.xs,
-    padding: 28,
+    borderRadius: BrandTheme.radius.lg,
+    padding: 32,
     alignItems: 'center',
     borderWidth: 1,
-    marginTop: 16,
+    marginTop: 20,
   },
-  emptyAscii: {
-    fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 11.5,
-    fontWeight: '900',
-    letterSpacing: 0.8,
-    marginBottom: 4,
+  emptyIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: BrandTheme.radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  emptyTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    marginBottom: 3,
   },
   emptySubtitle: {
-    fontSize: 11.5,
+    fontSize: 12,
     textAlign: 'center',
+    lineHeight: 16,
   },
 });

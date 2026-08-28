@@ -17,7 +17,7 @@ export default function AppTabs() {
         tabBarShowLabel: false,
         tabBarStyle: {
           backgroundColor: theme.surface,
-          borderTopColor: theme.borderStrong,
+          borderTopColor: theme.border,
           borderTopWidth: 1,
           height: 52 + Math.max(insets.bottom, 8),
           paddingBottom: Math.max(insets.bottom, 6),
@@ -25,7 +25,7 @@ export default function AppTabs() {
           elevation: 0,
           shadowOpacity: 0,
         },
-        tabBarActiveTintColor: theme.accentOrange,
+        tabBarActiveTintColor: theme.textPrimary,
         tabBarInactiveTintColor: theme.textMuted,
         tabBarButton: (props: any) => (
           <TouchableOpacity
@@ -47,14 +47,14 @@ export default function AppTabs() {
             <View style={styles.iconWrapper}>
               <Feather
                 name="home"
-                size={21}
-                color={color}
+                size={20}
+                color={focused ? theme.textPrimary : theme.textMuted}
               />
               {focused && (
                 <View
                   style={[
                     styles.activePip,
-                    { backgroundColor: theme.accentOrange },
+                    { backgroundColor: theme.mint },
                   ]}
                 />
               )}
@@ -70,14 +70,14 @@ export default function AppTabs() {
             <View style={styles.iconWrapper}>
               <Feather
                 name="settings"
-                size={21}
-                color={color}
+                size={20}
+                color={focused ? theme.textPrimary : theme.textMuted}
               />
               {focused && (
                 <View
                   style={[
                     styles.activePip,
-                    { backgroundColor: theme.accentOrange },
+                    { backgroundColor: theme.mint },
                   ]}
                 />
               )}
