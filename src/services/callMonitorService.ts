@@ -10,6 +10,7 @@ import {
   getWebhookConfig as nativeGetWebhookConfig,
   saveWebhookConfig as nativeSaveWebhookConfig,
   testWebhook as nativeTestWebhook,
+  verifyWebhookHandshake as nativeVerifyWebhookHandshake,
   getRecentEvents as nativeGetRecentEvents,
   getSyncStatus as nativeGetSyncStatus,
   retryFailedEvents as nativeRetryFailedEvents,
@@ -27,6 +28,7 @@ import {
   type WebhookConfig,
   type WebhookTestResult,
 } from 'acn-call-monitor';
+import { ErrorSanitizer } from './errorSanitizer';
 
 export class CallMonitorService {
   static async requestAllPermissions(): Promise<boolean> {
@@ -75,47 +77,184 @@ export class CallMonitorService {
   }
 
   static async startMonitoring(): Promise<boolean> {
-    return await nativeStartMonitoring();
+    try {
+      return await nativeStartMonitoring();
+    } catch (e) {
+      console.warn('startMonitoring error:', e);
+      return false;
+    }
   }
 
   static async stopMonitoring(): Promise<boolean> {
-    return await nativeStopMonitoring();
+    try {
+      return await nativeStopMonitoring();
+    } catch (e) {
+      console.warn('stopMonitoring error:', e);
+      return false;
+    }
   }
 
   static async getMonitoringStatus(): Promise<{ isEnabled: boolean; isActive: boolean }> {
-    return await nativeGetMonitoringStatus();
+    try {
+      return await nativeGetMonitoringStatus();
+    } catch {
+      return { isEnabled: true, isActive: false };
+    }
   }
 
   static async getWebhookConfig(): Promise<WebhookConfig> {
-    return await nativeGetWebhookConfig();
+    try {
+      return await nativeGetWebhookConfig();
+    } catch {
+      return { isMonitoringEnabled: true };
+    }
   }
 
   static async saveWebhookConfig(url: string | null, token: string | null): Promise<boolean> {
-    return await nativeSaveWebhookConfig(url, token);
+    try {
+      return await nativeSaveWebhookConfig(url, token);
+    } catch (e) {
+      console.warn('saveWebhookConfig error:', e);
+      return false;
+    }
   }
 
   static async testWebhook(url: string, token?: string | null): Promise<WebhookTestResult> {
-    return await nativeTestWebhook(url, token);
+    try {
+      const res = await nativeTestWebhook(url, token);
+      return {
+        ...res,
+        message: res.success ? res.message : ErrorSanitizer.sanitize(res.message),
+      };
+    } catch (e: any) {
+      return {
+        success: false,
+        statusCode: 0,
+        message: ErrorSanitizer.sanitize(e),
+      };
+    }
+  }
+
+  static async verifyWebhookHandshake(
+    url: string,
+    verifyToken: string | null,
+    challenge: string
+  ): Promise<WebhookTestResult> {
+    try {
+      if (typeof nativeVerifyWebhookHandshake === 'function') {
+        const res = await nativeVerifyWebhookHandshake(url, verifyToken, challenge);
+        return {
+          ...res,
+          message: res.success ? res.message : ErrorSanitizer.sanitize(res.message),
+        };
+      }
+
+      // JS Fallback for client if native method not yet recompiled
+      const targetUrl = new URL(url);
+      targetUrl.searchParams.set('acn_mode', 'subscribe');
+      targetUrl.searchParams.set('acn_challenge', challenge);
+      if (verifyToken) {
+        targetUrl.searchParams.set('acn_verify_token', verifyToken);
+      }
+
+      const headers: Record<string, string> = {
+        'User-Agent': 'ACN-Webhook-Verifier/1.0',
+        'X-ACN-Challenge': challenge,
+      };
+      if (verifyToken) {
+        headers['Authorization'] = `Bearer ${verifyToken}`;
+      }
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+      const resp = await fetch(targetUrl.toString(), {
+        method: 'GET',
+        headers,
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+
+      const bodyText = (await resp.text()).trim();
+      let isMatched = bodyText === challenge;
+      if (!isMatched) {
+        try {
+          const json = JSON.parse(bodyText);
+          isMatched = json.challenge === challenge || json.acn_challenge === challenge;
+        } catch {
+          // not json
+        }
+      }
+
+      if (resp.ok && isMatched) {
+        return {
+          success: true,
+          statusCode: resp.status,
+          message: 'Challenge verified successfully (HTTP 200)',
+          responseBody: bodyText.slice(0, 200),
+        };
+      } else if (resp.ok && !isMatched) {
+        return {
+          success: false,
+          statusCode: resp.status,
+          message: `Challenge mismatch: expected '${challenge}', received '${bodyText.slice(0, 60)}'`,
+          responseBody: bodyText.slice(0, 200),
+        };
+      } else {
+        return {
+          success: false,
+          statusCode: resp.status,
+          message: `Server returned HTTP ${resp.status}`,
+          responseBody: bodyText.slice(0, 200),
+        };
+      }
+    } catch (e: any) {
+      return {
+        success: false,
+        statusCode: 0,
+        message: ErrorSanitizer.sanitize(e),
+      };
+    }
   }
 
   static async getRecentEvents(limit: number = 50): Promise<CallEventRecord[]> {
-    return await nativeGetRecentEvents(limit);
+    try {
+      return await nativeGetRecentEvents(limit);
+    } catch {
+      return [];
+    }
   }
 
   static async getSyncStatus(): Promise<SyncCounts> {
-    return await nativeGetSyncStatus();
+    try {
+      return await nativeGetSyncStatus();
+    } catch {
+      return { pending: 0, synced: 0, failed: 0, total: 0 };
+    }
   }
 
   static async retryFailedEvents(): Promise<number> {
-    return await nativeRetryFailedEvents();
+    try {
+      return await nativeRetryFailedEvents();
+    } catch {
+      return 0;
+    }
   }
 
   static async clearEventHistory(): Promise<number> {
-    return await nativeClearEventHistory();
+    try {
+      return await nativeClearEventHistory();
+    } catch {
+      return 0;
+    }
   }
 
   static async sendTestEvent(): Promise<string> {
-    return await nativeSendTestEvent();
+    try {
+      return await nativeSendTestEvent();
+    } catch (e: any) {
+      throw new Error(ErrorSanitizer.sanitize(e));
+    }
   }
 
   static async getDiagnostics(): Promise<DiagnosticsData> {
@@ -123,11 +262,19 @@ export class CallMonitorService {
   }
 
   static async isBatteryOptimizationIgnored(): Promise<boolean> {
-    return await nativeIsBatteryOptimizationIgnored();
+    try {
+      return await nativeIsBatteryOptimizationIgnored();
+    } catch {
+      return true;
+    }
   }
 
   static async openBatteryOptimizationSettings(): Promise<boolean> {
-    return await nativeOpenBatteryOptimizationSettings();
+    try {
+      return await nativeOpenBatteryOptimizationSettings();
+    } catch {
+      return false;
+    }
   }
 
   static onCallEvent(callback: (event: any) => void) {

@@ -96,6 +96,11 @@ class ACNCallMonitorModule : Module() {
             syncManager.testWebhook(webhookUrl, authToken)
         }
 
+        AsyncFunction("verifyWebhookHandshake") { webhookUrl: String, authToken: String?, challenge: String ->
+            val syncManager = WebhookSyncManager.getInstance(context)
+            syncManager.verifyWebhookChallenge(webhookUrl, authToken, challenge)
+        }
+
         AsyncFunction("getRecentEvents") { limit: Int? ->
             val db = CallEventDatabase.getInstance(context)
             val events = db.getRecentEvents(limit ?: 50)

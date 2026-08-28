@@ -20,9 +20,13 @@ export interface CallEvent {
   eventType: CallEventType;
   direction: CallDirection;
   phoneNumber: string;
+  remotePhoneNumber?: string;
+  monitoredPhoneNumber?: string | null;
   timestamp: string;
   durationSeconds: number;
   simSlot?: number | null;
+  simCarrier?: string | null;
+  simDisplayName?: string | null;
   source: string;
 }
 

@@ -140,7 +140,9 @@ export default function HomeScreen() {
   };
 
   const handleTestWebhook = async (url: string, token: string | null) => {
-    return await CallMonitorService.testWebhook(url, token);
+    const randomHex = Math.random().toString(36).substring(2, 10);
+    const challengeCode = `acn_challenge_${randomHex}`;
+    return await CallMonitorService.verifyWebhookHandshake(url, token, challengeCode);
   };
 
   const handleResendSingleEvent = async (event: CallEventRecord) => {

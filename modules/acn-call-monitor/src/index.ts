@@ -53,6 +53,14 @@ export async function testWebhook(
   return await ACNCallMonitorModule.testWebhook(webhookUrl, authToken ?? null);
 }
 
+export async function verifyWebhookHandshake(
+  webhookUrl: string,
+  authToken: string | null,
+  challenge: string
+): Promise<WebhookTestResult> {
+  return await ACNCallMonitorModule.verifyWebhookHandshake(webhookUrl, authToken ?? null, challenge);
+}
+
 export async function getRecentEvents(limit: number = 50): Promise<CallEventRecord[]> {
   return await ACNCallMonitorModule.getRecentEvents(limit);
 }

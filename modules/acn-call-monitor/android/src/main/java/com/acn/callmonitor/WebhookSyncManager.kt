@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -167,6 +168,95 @@ class WebhookSyncManager private constructor(private val context: Context) {
             )
         } catch (e: Exception) {
             // Ignore if WorkManager unavailable
+        }
+    }
+
+    /**
+     * Performs a Meta/WhatsApp style GET challenge handshake verification.
+     */
+    fun verifyWebhookChallenge(url: String, verifyToken: String?, challenge: String): Map<String, Any?> {
+        if (url.isBlank() || !url.startsWith("https://", ignoreCase = true)) {
+            return mapOf(
+                "success" to false,
+                "statusCode" to 0,
+                "message" to "Endpoint URL must start with https://",
+                "responseBody" to null
+            )
+        }
+
+        val httpUrlBuilder = url.toHttpUrlOrNull()?.newBuilder()
+            ?: return mapOf(
+                "success" to false,
+                "statusCode" to 0,
+                "message" to "Malformed endpoint URL",
+                "responseBody" to null
+            )
+
+        httpUrlBuilder.addQueryParameter("acn_mode", "subscribe")
+        httpUrlBuilder.addQueryParameter("acn_challenge", challenge)
+        if (!verifyToken.isNullOrBlank()) {
+            httpUrlBuilder.addQueryParameter("acn_verify_token", verifyToken)
+        }
+
+        val fullUrl = httpUrlBuilder.build()
+        val requestBuilder = Request.Builder()
+            .url(fullUrl)
+            .get()
+            .header("User-Agent", "ACN-Webhook-Verifier/1.0")
+            .header("X-ACN-Challenge", challenge)
+
+        if (!verifyToken.isNullOrBlank()) {
+            requestBuilder.header("Authorization", "Bearer $verifyToken")
+        }
+
+        return try {
+            val response = httpClient.newCall(requestBuilder.build()).execute()
+            response.use { res ->
+                val rawBody = res.body?.string()?.trim() ?: ""
+                val isChallengeMatched = matchesChallenge(rawBody, challenge)
+
+                if (res.isSuccessful && isChallengeMatched) {
+                    mapOf(
+                        "success" to true,
+                        "statusCode" to res.code,
+                        "message" to "Challenge verified successfully (HTTP ${res.code})",
+                        "responseBody" to rawBody.take(300)
+                    )
+                } else if (res.isSuccessful && !isChallengeMatched) {
+                    mapOf(
+                        "success" to false,
+                        "statusCode" to res.code,
+                        "message" to "Challenge mismatch: expected '$challenge', received '${rawBody.take(100)}'",
+                        "responseBody" to rawBody.take(300)
+                    )
+                } else {
+                    mapOf(
+                        "success" to false,
+                        "statusCode" to res.code,
+                        "message" to "Server returned HTTP ${res.code}: ${res.message}",
+                        "responseBody" to rawBody.take(300)
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            mapOf(
+                "success" to false,
+                "statusCode" to 0,
+                "message" to "Connection error: ${e.localizedMessage ?: e.javaClass.simpleName}",
+                "responseBody" to null
+            )
+        }
+    }
+
+    private fun matchesChallenge(body: String, challenge: String): Boolean {
+        if (body == challenge) return true
+        return try {
+            val json = JSONObject(body)
+            json.optString("challenge") == challenge ||
+            json.optString("acn_challenge") == challenge ||
+            json.optString("hub.challenge") == challenge
+        } catch (e: Exception) {
+            false
         }
     }
 

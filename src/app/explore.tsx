@@ -1,13 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   StatusBar,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -18,6 +15,7 @@ import { BrandTheme } from '@/constants/theme';
 import { CallMonitorService } from '@/services/callMonitorService';
 import { SettingsStorage, type MonitoredSimSetting } from '@/services/settingsStorage';
 import { SetupWizardModal } from '@/components/SetupWizardModal';
+import { WebhookConfigModal } from '@/components/WebhookConfigModal';
 import { ConfirmationModal } from '@/components/ConfirmationModal';
 import type { DiagnosticsData } from 'acn-call-monitor';
 
@@ -27,14 +25,11 @@ export default function SettingsScreen() {
 
   const [diagnostics, setDiagnostics] = useState<DiagnosticsData | null>(null);
   const [monitoredSim, setMonitoredSim] = useState<MonitoredSimSetting>('ALL');
-  const [webhookUrl, setWebhookUrl] = useState('');
-  const [authToken, setAuthToken] = useState('');
-  const [showToken, setShowToken] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
   const [setupWizardStep, setSetupWizardStep] = useState(1);
+  const [showWebhookModal, setShowWebhookModal] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -47,12 +42,6 @@ export default function SettingsScreen() {
 
       setDiagnostics(data);
       setMonitoredSim(savedSim);
-      if (data.webhook.webhookUrl) {
-        setWebhookUrl(data.webhook.webhookUrl);
-      }
-      if (data.webhook.authToken) {
-        setAuthToken(data.webhook.authToken);
-      }
     } catch (e) {
       console.warn('Error loading diagnostics:', e);
     } finally {
@@ -77,49 +66,7 @@ export default function SettingsScreen() {
     setTimeout(() => setActionMessage(null), 3000);
   };
 
-  const handleSaveWebhook = async () => {
-    if (!webhookUrl.trim().toLowerCase().startsWith('https://')) {
-      Alert.alert('Invalid URL', 'Webhook endpoint URL must start with https://');
-      return;
-    }
-    setActionLoading('save_webhook');
-    try {
-      await CallMonitorService.saveWebhookConfig(webhookUrl.trim(), authToken.trim() || null);
-      setActionMessage('✓ Webhook destination saved');
-      loadData();
-      setTimeout(() => setActionMessage(null), 3000);
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleTestWebhook = async () => {
-    if (!webhookUrl.trim().toLowerCase().startsWith('https://')) {
-      Alert.alert('Invalid URL', 'Please enter a valid https:// endpoint URL first.');
-      return;
-    }
-    setActionLoading('test_webhook');
-    setActionMessage(null);
-    try {
-      const res = await CallMonitorService.testWebhook(
-        webhookUrl.trim(),
-        authToken.trim() || null
-      );
-      setActionMessage(
-        res.success
-          ? `✓ Webhook ping succeeded (HTTP ${res.statusCode})`
-          : `✗ Webhook ping failed: ${res.message}`
-      );
-      loadData();
-    } catch (e: any) {
-      setActionMessage(`✗ Error: ${e.message}`);
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
   const handleSendTestEvent = async () => {
-    setActionLoading('send_test');
     setActionMessage(null);
     try {
       await CallMonitorService.sendTestEvent();
@@ -127,13 +74,10 @@ export default function SettingsScreen() {
       loadData();
     } catch (e: any) {
       setActionMessage(`✗ Failed: ${e.message}`);
-    } finally {
-      setActionLoading(null);
     }
   };
 
   const handleRetryQueue = async () => {
-    setActionLoading('retry');
     setActionMessage(null);
     try {
       const count = await CallMonitorService.retryFailedEvents();
@@ -141,8 +85,6 @@ export default function SettingsScreen() {
       loadData();
     } catch (e: any) {
       setActionMessage(`✗ Retry error: ${e.message}`);
-    } finally {
-      setActionLoading(null);
     }
   };
 
@@ -171,6 +113,11 @@ export default function SettingsScreen() {
     { key: 'SIM_1', label: 'SIM 1 Only', dotColor: theme.sim.sim1 },
     { key: 'SIM_2', label: 'SIM 2 Only', dotColor: theme.sim.sim2 },
   ];
+
+  const isWebhookConfigured = Boolean(
+    diagnostics?.webhook.webhookUrl &&
+    diagnostics?.webhook.webhookUrl.startsWith('https://')
+  );
 
   const hasPerms = Boolean(
     diagnostics?.permissions.readPhoneState &&
@@ -210,7 +157,47 @@ export default function SettingsScreen() {
           </View>
         )}
 
-        {/* 1. Monitored SIMs Selector (Seamless Apple Inset Design) */}
+        {/* 1. Webhook Destination (Single Clean Row) */}
+        <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View style={styles.cardHeader}>
+            <Feather name="globe" size={13} color={theme.textMuted} />
+            <Text style={[styles.cardSectionTitle, { color: theme.textMuted }]}>WEBHOOK DESTINATION</Text>
+          </View>
+
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => setShowWebhookModal(true)}
+            style={[styles.webhookRow, { backgroundColor: theme.surfaceSubdued }]}>
+            <View style={styles.webhookRowInfo}>
+              <View style={styles.webhookBadgeRow}>
+                <View
+                  style={[
+                    styles.statusDot,
+                    { backgroundColor: isWebhookConfigured ? theme.mint : theme.status.warning },
+                  ]}
+                />
+                <Text
+                  style={[
+                    styles.webhookStatusText,
+                    { color: isWebhookConfigured ? theme.mint : theme.status.warning },
+                  ]}>
+                  {isWebhookConfigured ? 'Configured & Verified' : 'Not Configured'}
+                </Text>
+              </View>
+              <Text
+                style={[styles.webhookUrlText, { color: theme.textPrimary }]}
+                numberOfLines={1}>
+                {diagnostics?.webhook.webhookUrl || 'Tap to configure HTTPS endpoint & verify handshake'}
+              </Text>
+            </View>
+
+            <View style={[styles.editIconCircle, { backgroundColor: theme.surface }]}>
+              <Feather name="edit-2" size={13} color={theme.textPrimary} />
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        {/* 2. Monitored SIMs Selector (Seamless Segmented Selector) */}
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.cardHeader}>
             <Feather name="credit-card" size={13} color={theme.textMuted} />
@@ -255,7 +242,7 @@ export default function SettingsScreen() {
           </Text>
         </View>
 
-        {/* 2. Appearance (Seamless Segmented Selector) */}
+        {/* 3. Appearance (Seamless Segmented Selector) */}
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <View style={styles.cardHeader}>
             <Feather name="layout" size={13} color={theme.textMuted} />
@@ -291,76 +278,6 @@ export default function SettingsScreen() {
                 </TouchableOpacity>
               );
             })}
-          </View>
-        </View>
-
-        {/* 3. Webhook Destination */}
-        <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={styles.cardHeader}>
-            <Feather name="globe" size={13} color={theme.textMuted} />
-            <Text style={[styles.cardSectionTitle, { color: theme.textMuted }]}>WEBHOOK DESTINATION</Text>
-          </View>
-
-          <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>HTTPS ENDPOINT URL</Text>
-          <View style={[styles.inputWrapper, { backgroundColor: theme.surfaceSubdued }]}>
-            <TextInput
-              style={[styles.input, { color: theme.textPrimary }]}
-              placeholder="https://api.yourdomain.com/events/calls"
-              placeholderTextColor={theme.textMuted}
-              value={webhookUrl}
-              onChangeText={setWebhookUrl}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-            />
-            {webhookUrl.startsWith('https://') && (
-              <Feather name="check" size={13} color={theme.mint} />
-            )}
-          </View>
-
-          <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>BEARER AUTH TOKEN (OPTIONAL)</Text>
-          <View style={[styles.inputWrapper, { backgroundColor: theme.surfaceSubdued }]}>
-            <TextInput
-              style={[styles.input, { color: theme.textPrimary }]}
-              placeholder="Secret bearer token"
-              placeholderTextColor={theme.textMuted}
-              value={authToken}
-              onChangeText={setAuthToken}
-              secureTextEntry={!showToken}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <TouchableOpacity onPress={() => setShowToken(!showToken)}>
-              <Feather
-                name={showToken ? 'eye-off' : 'eye'}
-                size={14}
-                color={theme.textSecondary}
-              />
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.buttonsRow}>
-            <TouchableOpacity
-              style={[styles.btnAction, { backgroundColor: theme.primary }]}
-              onPress={handleSaveWebhook}
-              disabled={actionLoading === 'save_webhook'}>
-              {actionLoading === 'save_webhook' ? (
-                <ActivityIndicator size="small" color={theme.primaryForeground} />
-              ) : (
-                <Text style={[styles.btnActionText, { color: theme.primaryForeground }]}>Save Destination</Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.btnAction, styles.btnOutline, { backgroundColor: theme.surfaceSubdued, borderColor: theme.border }]}
-              onPress={handleTestWebhook}
-              disabled={actionLoading === 'test_webhook'}>
-              {actionLoading === 'test_webhook' ? (
-                <ActivityIndicator size="small" color={theme.textPrimary} />
-              ) : (
-                <Text style={[styles.btnOutlineText, { color: theme.textPrimary }]}>Ping Webhook</Text>
-              )}
-            </TouchableOpacity>
           </View>
         </View>
 
@@ -449,16 +366,14 @@ export default function SettingsScreen() {
 
           <TouchableOpacity
             style={[styles.toolBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
-            onPress={handleSendTestEvent}
-            disabled={actionLoading === 'send_test'}>
+            onPress={handleSendTestEvent}>
             <Feather name="send" size={13} color={theme.textPrimary} />
             <Text style={[styles.toolBtnText, { color: theme.textPrimary }]}>Generate Sample Call Event</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.toolBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
-            onPress={handleRetryQueue}
-            disabled={actionLoading === 'retry'}>
+            onPress={handleRetryQueue}>
             <Feather name="rotate-cw" size={13} color={theme.textPrimary} />
             <Text style={[styles.toolBtnText, { color: theme.textPrimary }]}>Retry Failed Offline Queue</Text>
           </TouchableOpacity>
@@ -479,6 +394,18 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
 
+      {/* Dedicated Webhook Configuration & Docs Modal */}
+      {diagnostics && (
+        <WebhookConfigModal
+          visible={showWebhookModal}
+          currentConfig={diagnostics.webhook}
+          onClose={() => setShowWebhookModal(false)}
+          onSaved={() => {
+            loadData();
+          }}
+        />
+      )}
+
       {/* Guided Setup Wizard Modal */}
       {diagnostics && (
         <SetupWizardModal
@@ -486,8 +413,8 @@ export default function SettingsScreen() {
           initialStep={setupWizardStep}
           permissions={diagnostics.permissions}
           isBatteryOptimized={diagnostics.batteryOptimization.isIgnored}
-          initialWebhookUrl={webhookUrl}
-          initialAuthToken={authToken}
+          initialWebhookUrl={diagnostics.webhook.webhookUrl}
+          initialAuthToken={diagnostics.webhook.authToken}
           onRequestPermissions={async () => {
             await CallMonitorService.requestAllPermissions();
             const perms = await CallMonitorService.getPermissionsStatus();
@@ -503,7 +430,9 @@ export default function SettingsScreen() {
             return ok;
           }}
           onTestWebhook={async (url, token) => {
-            return await CallMonitorService.testWebhook(url, token);
+            const randomHex = Math.random().toString(36).substring(2, 10);
+            const challengeCode = `acn_challenge_${randomHex}`;
+            return await CallMonitorService.verifyWebhookHandshake(url, token, challengeCode);
           }}
           onFinishSetup={async () => {
             await CallMonitorService.startMonitoring();
@@ -581,6 +510,43 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.8,
   },
+  webhookRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: BrandTheme.radius.md,
+    gap: 10,
+  },
+  webhookRowInfo: {
+    flex: 1,
+  },
+  webhookBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 3,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: BrandTheme.radius.full,
+  },
+  webhookStatusText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  webhookUrlText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  editIconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: BrandTheme.radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   segmentContainer: {
     flexDirection: 'row',
     padding: 3,
@@ -616,32 +582,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     marginTop: 8,
   },
-  fieldLabel: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-    marginBottom: 4,
-    marginTop: 4,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: BrandTheme.radius.sm,
-    paddingHorizontal: 12,
-    marginBottom: 8,
-  },
-  input: {
-    flex: 1,
-    fontSize: 12.5,
-    paddingVertical: 8,
-  },
-  buttonsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 4,
-  },
   btnAction: {
-    flex: 1,
     paddingVertical: 10,
     borderRadius: BrandTheme.radius.full,
     alignItems: 'center',
@@ -649,13 +590,6 @@ const styles = StyleSheet.create({
   },
   btnActionText: {
     fontWeight: '700',
-    fontSize: 12,
-  },
-  btnOutline: {
-    borderWidth: 1,
-  },
-  btnOutlineText: {
-    fontWeight: '600',
     fontSize: 12,
   },
   row: {

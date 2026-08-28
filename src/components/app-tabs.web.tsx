@@ -6,24 +6,23 @@ import {
   TabTriggerSlotProps,
   TabListProps,
 } from 'expo-router/ui';
-import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
-
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
-
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Pressable, Text, View, StyleSheet } from 'react-native';
+import { useAppTheme } from '@/context/ThemeContext';
+import { BrandTheme } from '@/constants/theme';
 
 export default function AppTabs() {
+  const { theme } = useAppTheme();
+
   return (
     <Tabs>
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
         <CustomTabList>
           <TabTrigger name="home" href="/" asChild>
-            <TabButton>ACN Monitor</TabButton>
+            <TabButton>Home</TabButton>
           </TabTrigger>
           <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Diagnostics</TabButton>
+            <TabButton>Settings</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -32,29 +31,38 @@ export default function AppTabs() {
 }
 
 export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
+  const { theme } = useAppTheme();
   return (
     <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
+      <View
+        style={[
+          styles.tabButtonView,
+          {
+            backgroundColor: isFocused ? theme.surfaceActive : theme.surfaceSubdued,
+          },
+        ]}>
+        <Text
+          style={[
+            styles.tabButtonText,
+            { color: isFocused ? theme.textPrimary : theme.textMuted },
+          ]}>
           {children}
-        </ThemedText>
-      </ThemedView>
+        </Text>
+      </View>
     </Pressable>
   );
 }
 
 export function CustomTabList(props: TabListProps) {
+  const { theme } = useAppTheme();
   return (
     <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          ACN Call Monitor
-        </ThemedText>
-
+      <View style={[styles.innerContainer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <Text style={[styles.brandText, { color: theme.textPrimary }]}>
+          ACN Telemetry
+        </Text>
         {props.children}
-      </ThemedView>
+      </View>
     </View>
   );
 }
@@ -63,30 +71,37 @@ const styles = StyleSheet.create({
   tabListContainer: {
     position: 'absolute',
     width: '100%',
-    padding: Spacing.three,
+    padding: 12,
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
   },
   innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: BrandTheme.radius.full,
     flexDirection: 'row',
     alignItems: 'center',
     flexGrow: 1,
-    gap: Spacing.two,
-    maxWidth: MaxContentWidth,
+    gap: 8,
+    maxWidth: 800,
+    borderWidth: 1,
   },
   brandText: {
     marginRight: 'auto',
+    fontWeight: '800',
+    fontSize: 13,
   },
   pressed: {
     opacity: 0.7,
   },
   tabButtonView: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: BrandTheme.radius.full,
+  },
+  tabButtonText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
 });
