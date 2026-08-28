@@ -19,6 +19,7 @@ import { SystemReadinessHero } from '@/components/SystemReadinessHero';
 import { MetricCards } from '@/components/MetricCards';
 import { CallEventList } from '@/components/CallEventList';
 import { SetupWizardModal } from '@/components/SetupWizardModal';
+import { ConfirmationModal } from '@/components/ConfirmationModal';
 import type {
   CallEventRecord,
   PermissionsStatus,
@@ -55,6 +56,7 @@ export default function HomeScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
   const [setupWizardStep, setSetupWizardStep] = useState(1);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -152,21 +154,12 @@ export default function HomeScreen() {
   };
 
   const handleClearHistory = () => {
-    Alert.alert(
-      'Clear Recorded Call Events',
-      'Are you sure you want to erase all call events stored in local device storage?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Clear All',
-          style: 'destructive',
-          onPress: async () => {
-            await CallMonitorService.clearEventHistory();
-            loadData();
-          },
-        },
-      ]
-    );
+    setShowClearConfirm(true);
+  };
+
+  const handleConfirmClear = async () => {
+    await CallMonitorService.clearEventHistory();
+    loadData();
   };
 
   const missedCount = recentEvents.filter(
@@ -313,6 +306,18 @@ export default function HomeScreen() {
           loadData();
         }}
         onDismiss={() => setShowSetupWizard(false)}
+      />
+
+      {/* Custom Confirmation Modal for Purging Events */}
+      <ConfirmationModal
+        visible={showClearConfirm}
+        title="Purge Call Records"
+        message="Are you sure you want to erase all call events and offline queue records stored on this device? This cannot be undone."
+        confirmLabel="Purge Records"
+        cancelLabel="Cancel"
+        isDestructive={true}
+        onConfirm={handleConfirmClear}
+        onCancel={() => setShowClearConfirm(false)}
       />
     </View>
   );

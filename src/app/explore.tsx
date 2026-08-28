@@ -18,6 +18,7 @@ import { BrandTheme } from '@/constants/theme';
 import { CallMonitorService } from '@/services/callMonitorService';
 import { SettingsStorage, type MonitoredSimSetting } from '@/services/settingsStorage';
 import { SetupWizardModal } from '@/components/SetupWizardModal';
+import { ConfirmationModal } from '@/components/ConfirmationModal';
 import type { DiagnosticsData } from 'acn-call-monitor';
 
 export default function SettingsScreen() {
@@ -34,6 +35,7 @@ export default function SettingsScreen() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
   const [setupWizardStep, setSetupWizardStep] = useState(1);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -149,22 +151,13 @@ export default function SettingsScreen() {
   };
 
   const handleClearHistory = () => {
-    Alert.alert(
-      'Clear Offline Database',
-      'This will erase all local call logs and queue items from SQLite storage.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Clear Storage',
-          style: 'destructive',
-          onPress: async () => {
-            await CallMonitorService.clearEventHistory();
-            setActionMessage('✓ Local event database cleared');
-            loadData();
-          },
-        },
-      ]
-    );
+    setShowClearConfirm(true);
+  };
+
+  const handleConfirmClear = async () => {
+    await CallMonitorService.clearEventHistory();
+    setActionMessage('✓ Local event database cleared');
+    loadData();
   };
 
   const themeModes: { key: ThemeMode; label: string; icon: any }[] = [
@@ -520,6 +513,18 @@ export default function SettingsScreen() {
           onDismiss={() => setShowSetupWizard(false)}
         />
       )}
+
+      {/* Custom Confirmation Modal for Clearing Offline SQLite Database */}
+      <ConfirmationModal
+        visible={showClearConfirm}
+        title="Clear Offline Database"
+        message="This will erase all recorded call history and offline queue items from local storage. This action cannot be undone."
+        confirmLabel="Clear Database"
+        cancelLabel="Cancel"
+        isDestructive={true}
+        onConfirm={handleConfirmClear}
+        onCancel={() => setShowClearConfirm(false)}
+      />
     </View>
   );
 }

@@ -4,7 +4,6 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 import java.util.UUID
 
 /**
@@ -12,12 +11,16 @@ import java.util.UUID
  */
 data class CallEvent(
     val eventId: String = UUID.randomUUID().toString(),
-    val eventType: String, // incoming_answered, incoming_missed, incoming_rejected, outgoing_answered, outgoing_cancelled, outgoing_failed, etc.
+    val eventType: String, // incoming_answered, incoming_missed, incoming_rejected, outgoing_answered, outgoing_cancelled
     val direction: String, // inbound | outbound
-    val phoneNumber: String, // Normalized phone number or UNKNOWN/PRIVATE
+    val phoneNumber: String, // Remote customer phone number
+    val remotePhoneNumber: String = phoneNumber,
+    val monitoredPhoneNumber: String? = null, // The device's own SIM number that handled the call
     val timestamp: String, // ISO-8601 formatted with timezone offset (e.g. 2026-08-27T21:30:00+05:30)
     val durationSeconds: Int, // Duration of call in seconds
-    val simSlot: Int? = null, // 0 for SIM 1, 1 for SIM 2 if detected
+    val simSlot: Int = 0, // 0 for SIM 1, 1 for SIM 2
+    val simCarrier: String? = null, // e.g. Jio, Airtel, Verizon
+    val simDisplayName: String? = "SIM ${simSlot + 1}", // User-friendly SIM label
     val source: String = "android"
 ) {
     fun toJsonObject(): JSONObject {
@@ -25,12 +28,27 @@ data class CallEvent(
         json.put("eventId", eventId)
         json.put("eventType", eventType)
         json.put("direction", direction)
+        
+        // Remote caller/callee number
+        json.put("remotePhoneNumber", remotePhoneNumber)
         json.put("phoneNumber", phoneNumber)
+        
+        // Monitored device SIM number
+        if (!monitoredPhoneNumber.isNullOrBlank()) {
+            json.put("monitoredPhoneNumber", monitoredPhoneNumber)
+        }
+        
+        // SIM Metadata
+        json.put("simSlot", simSlot)
+        if (!simCarrier.isNullOrBlank()) {
+            json.put("simCarrier", simCarrier)
+        }
+        if (!simDisplayName.isNullOrBlank()) {
+            json.put("simDisplayName", simDisplayName)
+        }
+
         json.put("timestamp", timestamp)
         json.put("durationSeconds", durationSeconds)
-        if (simSlot != null && simSlot >= 0) {
-            json.put("simSlot", simSlot)
-        }
         json.put("source", source)
         return json
     }
@@ -47,14 +65,20 @@ data class CallEvent(
         }
 
         fun fromJsonObject(json: JSONObject): CallEvent {
+            val rawPhone = json.optString("remotePhoneNumber", json.optString("phoneNumber", "UNKNOWN"))
+            val slot = json.optInt("simSlot", 0)
             return CallEvent(
                 eventId = json.optString("eventId", UUID.randomUUID().toString()),
                 eventType = json.optString("eventType", "unknown"),
                 direction = json.optString("direction", "inbound"),
-                phoneNumber = json.optString("phoneNumber", "UNKNOWN"),
+                phoneNumber = rawPhone,
+                remotePhoneNumber = rawPhone,
+                monitoredPhoneNumber = json.optString("monitoredPhoneNumber").takeIf { it.isNotBlank() },
                 timestamp = json.optString("timestamp", formatIso8601(System.currentTimeMillis())),
                 durationSeconds = json.optInt("durationSeconds", 0),
-                simSlot = if (json.has("simSlot")) json.getInt("simSlot") else null,
+                simSlot = slot,
+                simCarrier = json.optString("simCarrier").takeIf { it.isNotBlank() },
+                simDisplayName = json.optString("simDisplayName", "SIM ${slot + 1}"),
                 source = json.optString("source", "android")
             )
         }
@@ -72,6 +96,7 @@ data class CallEventRecord(
     val phoneNumber: String,
     val timestamp: String,
     val durationSeconds: Int,
+    val simSlot: Int = 0,
     val source: String,
     val createdAt: Long,
     val syncStatus: String, // PENDING, SYNCING, SYNCED, FAILED
@@ -89,6 +114,7 @@ data class CallEventRecord(
             "phoneNumber" to phoneNumber,
             "timestamp" to timestamp,
             "durationSeconds" to durationSeconds,
+            "simSlot" to simSlot,
             "source" to source,
             "createdAt" to createdAt,
             "syncStatus" to syncStatus,

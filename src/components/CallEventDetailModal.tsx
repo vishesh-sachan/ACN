@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -54,28 +55,41 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const payloadObj = {
+  let parsedPayload: any = null;
+  try {
+    if (event.payloadJson) {
+      parsedPayload = JSON.parse(event.payloadJson);
+    }
+  } catch {
+    // fallback
+  }
+
+  const payloadObj = parsedPayload || {
     eventId: event.eventId,
     eventType: event.eventType,
     direction: event.direction,
     phoneNumber: event.phoneNumber,
+    remotePhoneNumber: event.phoneNumber,
+    monitoredPhoneNumber: null,
     timestamp: event.timestamp,
     durationSeconds: event.durationSeconds,
-    simSlot: event.simSlot ?? null,
+    simSlot: event.simSlot,
+    simDisplayName: isSim2 ? 'SIM 2' : 'SIM 1',
     source: event.source,
   };
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View
+      <Pressable style={styles.overlay} onPress={onClose}>
+        <Pressable
           style={[
             styles.sheetContainer,
             {
               backgroundColor: theme.backgroundSubtle,
               borderColor: theme.borderStrong,
             },
-          ]}>
+          ]}
+          onPress={(e) => e.stopPropagation()}>
           {/* Header */}
           <View style={[styles.sheetHeader, { borderBottomColor: theme.border }]}>
             <View>
@@ -205,8 +219,8 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
               </TouchableOpacity>
             )}
           </ScrollView>
-        </View>
-      </View>
+        </Pressable>
+      </Pressable>
     </Modal>
   );
 };

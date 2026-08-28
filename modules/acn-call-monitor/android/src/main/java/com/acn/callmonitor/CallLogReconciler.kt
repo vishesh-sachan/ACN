@@ -38,7 +38,7 @@ class CallLogReconciler(private val context: Context) {
         var rawNumber = session.phoneNumber
         var durationSeconds = session.calculateDurationSeconds()
         var timestampEpoch = session.startedAt
-        var simSlot: Int? = if (session.simSlot >= 0) session.simSlot else null
+        var matchedPhoneAccountId: String? = null
 
         val hasCallLogPermission = ContextCompat.checkSelfPermission(
             context,
@@ -54,7 +54,8 @@ class CallLogReconciler(private val context: Context) {
                     CallLog.Calls.NUMBER,
                     CallLog.Calls.DATE,
                     CallLog.Calls.DURATION,
-                    CallLog.Calls.TYPE
+                    CallLog.Calls.TYPE,
+                    CallLog.Calls.PHONE_ACCOUNT_ID
                 )
 
                 val sortOrder = "${CallLog.Calls.DATE} DESC"
@@ -74,6 +75,8 @@ class CallLogReconciler(private val context: Context) {
                         val date = it.getLong(it.getColumnIndexOrThrow(CallLog.Calls.DATE))
                         val duration = it.getLong(it.getColumnIndexOrThrow(CallLog.Calls.DURATION)).toInt()
                         val type = it.getInt(it.getColumnIndexOrThrow(CallLog.Calls.TYPE))
+                        val phoneAccountIdx = it.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
+                        val phoneAccountId = if (phoneAccountIdx >= 0) it.getString(phoneAccountIdx) else null
 
                         // Match window: within 45 seconds of session startedAt or endedAt
                         val refTime = session.endedAt ?: session.startedAt
@@ -85,6 +88,7 @@ class CallLogReconciler(private val context: Context) {
                             }
                             durationSeconds = duration
                             timestampEpoch = date
+                            matchedPhoneAccountId = phoneAccountId
 
                             when (type) {
                                 CallLog.Calls.INCOMING_TYPE -> {
@@ -127,7 +131,7 @@ class CallLogReconciler(private val context: Context) {
                     }
                 }
             } catch (e: Exception) {
-                // CallLog query failed, fallback to state machine
+                // CallLog query fallback
             }
         }
 
@@ -160,14 +164,25 @@ class CallLogReconciler(private val context: Context) {
             return@withContext
         }
 
+        // Resolve SIM card details (Slot index 0/1, device phone number, carrier)
+        val simDetails = SimInfoHelper.resolveSimDetails(
+            context = context,
+            hintSlotId = session.simSlot,
+            phoneAccountId = matchedPhoneAccountId
+        )
+
         val callEvent = CallEvent(
             eventId = UUID.randomUUID().toString(),
             eventType = eventType,
             direction = direction,
             phoneNumber = normalizedNumber,
+            remotePhoneNumber = normalizedNumber,
+            monitoredPhoneNumber = simDetails.phoneNumber,
             timestamp = isoTimestamp,
             durationSeconds = durationSeconds,
-            simSlot = simSlot,
+            simSlot = simDetails.slotIndex,
+            simCarrier = simDetails.carrierName,
+            simDisplayName = simDetails.displayName,
             source = "android"
         )
 
