@@ -90,10 +90,10 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
   };
 
   const steps = [
-    { num: 1, title: 'Permissions' },
-    { num: 2, title: 'Webhook' },
-    { num: 3, title: 'Protection' },
-    { num: 4, title: 'Activate' },
+    { num: 1, title: 'SENSORS' },
+    { num: 2, title: 'GATEWAY' },
+    { num: 3, title: 'SHIELD' },
+    { num: 4, title: 'ARM' },
   ];
 
   return (
@@ -106,18 +106,20 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
           ]}
           onPress={(e) => e.stopPropagation()}>
           {/* Header */}
-          <View style={[styles.sheetHeader, { borderBottomColor: theme.border }]}>
+          <View style={[styles.sheetHeader, { borderBottomColor: theme.border, backgroundColor: theme.surfaceSubdued }]}>
             <View>
-              <Text style={[styles.wizardTitle, { color: theme.textPrimary }]}>ACN ONBOARDING</Text>
-              <Text style={[styles.wizardSubtitle, { color: theme.textMuted }]}>
-                Step {currentStep} of 4: {steps[currentStep - 1].title}
+              <Text style={[styles.wizardTitle, { color: theme.textPrimary }]}>
+                ACN // SYSTEM CALIBRATION WIZARD
+              </Text>
+              <Text style={[styles.wizardSubtitle, { color: theme.accentCyan }]}>
+                PHASE 0{currentStep}/04: {steps[currentStep - 1].title}
               </Text>
             </View>
 
             <TouchableOpacity
-              style={[styles.closeBtn, { backgroundColor: theme.surfaceSubdued }]}
+              style={[styles.closeBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
               onPress={onDismiss}>
-              <Feather name="x" size={16} color={theme.textSecondary} />
+              <Feather name="x" size={14} color={theme.textPrimary} />
             </TouchableOpacity>
           </View>
 
@@ -133,23 +135,20 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
                   onPress={() => setCurrentStep(s.num)}>
                   <View
                     style={[
-                      styles.stepCircle,
+                      styles.stepBox,
                       { backgroundColor: theme.surfaceSubdued, borderColor: theme.border },
-                      isCurrent && { backgroundColor: theme.primary, borderColor: theme.primary },
-                      isPast && { backgroundColor: theme.status.successBg, borderColor: theme.status.successBorder },
+                      isCurrent && { backgroundColor: theme.accentOrange, borderColor: theme.accentOrange },
+                      isPast && { backgroundColor: theme.accentCyanBg, borderColor: theme.accentCyanBorder },
                     ]}>
-                    {isPast ? (
-                      <Feather name="check" size={11} color={theme.status.success} />
-                    ) : (
-                      <Text
-                        style={[
-                          styles.stepNum,
-                          { color: theme.textMuted },
-                          isCurrent && { color: theme.primaryForeground },
-                        ]}>
-                        {s.num}
-                      </Text>
-                    )}
+                    <Text
+                      style={[
+                        styles.stepNum,
+                        { color: theme.textMuted },
+                        isCurrent && { color: '#FFFFFF' },
+                        isPast && { color: theme.accentCyan },
+                      ]}>
+                      0{s.num}
+                    </Text>
                   </View>
                   <Text
                     style={[
@@ -164,55 +163,43 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
           </View>
 
           <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollInner}>
-            {/* STEP 1: PERMISSIONS */}
+            {/* STEP 1: SENSORS */}
             {currentStep === 1 && (
               <View style={[styles.stepCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                 <Text style={[styles.stepHeading, { color: theme.textPrimary }]}>
-                  Grant Call Detection Permissions
+                  TELEMETRY SENSOR PERMISSIONS
                 </Text>
                 <Text style={[styles.stepBody, { color: theme.textSecondary }]}>
-                  ACN needs access to detect SIM calls and measure call duration. Audio is never recorded.
+                  Authorize Android call state & duration sensors. Zero microphone audio recorded.
                 </Text>
 
                 <View style={styles.permsChecklist}>
                   <View style={styles.checkRow}>
-                    <Feather
-                      name={permissions.readPhoneState ? 'check-circle' : 'circle'}
-                      size={16}
-                      color={permissions.readPhoneState ? theme.status.success : theme.textMuted}
-                    />
+                    <Text style={[styles.checkLed, { color: permissions.readPhoneState ? theme.accentCyan : theme.accentOrange }]}>●</Text>
                     <View style={styles.checkInfo}>
-                      <Text style={[styles.checkTitle, { color: theme.textPrimary }]}>Call Detection</Text>
+                      <Text style={[styles.checkTitle, { color: theme.textPrimary }]}>RX/TX Call Detection</Text>
                       <Text style={[styles.checkSub, { color: theme.textMuted }]}>
-                        Detects incoming and outgoing call state in real time.
+                        Detects ring, answer, and termination states in real time.
                       </Text>
                     </View>
                   </View>
 
                   <View style={styles.checkRow}>
-                    <Feather
-                      name={permissions.readCallLog ? 'check-circle' : 'circle'}
-                      size={16}
-                      color={permissions.readCallLog ? theme.status.success : theme.textMuted}
-                    />
+                    <Text style={[styles.checkLed, { color: permissions.readCallLog ? theme.accentCyan : theme.accentOrange }]}>●</Text>
                     <View style={styles.checkInfo}>
-                      <Text style={[styles.checkTitle, { color: theme.textPrimary }]}>Duration & Outcome</Text>
+                      <Text style={[styles.checkTitle, { color: theme.textPrimary }]}>Stopwatch & Outcome Reconciliation</Text>
                       <Text style={[styles.checkSub, { color: theme.textMuted }]}>
-                        Measures exact call seconds and answered/missed state.
+                        Measures call duration and classifies answered vs missed.
                       </Text>
                     </View>
                   </View>
 
                   <View style={styles.checkRow}>
-                    <Feather
-                      name={permissions.readPhoneNumbers ? 'check-circle' : 'circle'}
-                      size={16}
-                      color={permissions.readPhoneNumbers ? theme.status.success : theme.textMuted}
-                    />
+                    <Text style={[styles.checkLed, { color: permissions.readPhoneNumbers ? theme.accentCyan : theme.accentOrange }]}>●</Text>
                     <View style={styles.checkInfo}>
                       <Text style={[styles.checkTitle, { color: theme.textPrimary }]}>Caller Identification</Text>
                       <Text style={[styles.checkSub, { color: theme.textMuted }]}>
-                        Extracts phone numbers on modern Android devices.
+                        Resolves caller phone numbers across dual SIM slots.
                       </Text>
                     </View>
                   </View>
@@ -227,35 +214,34 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
                       <ActivityIndicator size="small" color={theme.primaryForeground} />
                     ) : (
                       <Text style={[styles.primaryBtnText, { color: theme.primaryForeground }]}>
-                        Grant Permissions
+                        GRANT HARDWARE SENSORS
                       </Text>
                     )}
                   </TouchableOpacity>
                 ) : (
-                  <View style={[styles.successBanner, { backgroundColor: theme.status.successBg, borderColor: theme.status.successBorder }]}>
-                    <Feather name="check" size={14} color={theme.status.success} />
-                    <Text style={[styles.successBannerText, { color: theme.status.success }]}>
-                      All call permissions granted!
+                  <View style={[styles.successBanner, { backgroundColor: theme.accentCyanBg, borderColor: theme.accentCyanBorder }]}>
+                    <Text style={[styles.successBannerText, { color: theme.accentCyan }]}>
+                      ✓ ALL SENSORS ARMED AND READY
                     </Text>
                   </View>
                 )}
               </View>
             )}
 
-            {/* STEP 2: WEBHOOK CONFIG */}
+            {/* STEP 2: GATEWAY CONFIG */}
             {currentStep === 2 && (
               <View style={[styles.stepCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                 <Text style={[styles.stepHeading, { color: theme.textPrimary }]}>
-                  Configure Webhook Endpoint
+                  HTTPS GATEWAY DESTINATION
                 </Text>
                 <Text style={[styles.stepBody, { color: theme.textSecondary }]}>
-                  Enter the secure HTTPS URL where call events will be dispatched automatically.
+                  Enter the secure HTTP webhook URL where telemetry frames are dispatched.
                 </Text>
 
-                <Text style={[styles.inputLabel, { color: theme.textMuted }]}>HTTPS Endpoint URL</Text>
+                <Text style={[styles.inputLabel, { color: theme.textMuted }]}>ENDPOINT URL</Text>
                 <TextInput
                   style={[styles.input, { backgroundColor: theme.surfaceSubdued, borderColor: theme.border, color: theme.textPrimary }]}
-                  placeholder="https://api.yourdomain.com/events/calls"
+                  placeholder="https://api.domain.com/events/calls"
                   placeholderTextColor={theme.textMuted}
                   value={webhookUrl}
                   onChangeText={setWebhookUrl}
@@ -264,10 +250,10 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
                   keyboardType="url"
                 />
 
-                <Text style={[styles.inputLabel, { color: theme.textMuted }]}>Bearer Token (Optional)</Text>
+                <Text style={[styles.inputLabel, { color: theme.textMuted }]}>BEARER AUTH TOKEN (OPTIONAL)</Text>
                 <TextInput
                   style={[styles.input, { backgroundColor: theme.surfaceSubdued, borderColor: theme.border, color: theme.textPrimary }]}
-                  placeholder="Optional secret bearer token"
+                  placeholder="Secret bearer key"
                   placeholderTextColor={theme.textMuted}
                   value={authToken}
                   onChangeText={setAuthToken}
@@ -284,7 +270,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
                     <ActivityIndicator size="small" color={theme.primaryForeground} />
                   ) : (
                     <Text style={[styles.primaryBtnText, { color: theme.primaryForeground }]}>
-                      Test & Save Webhook
+                      TEST & SAVE GATEWAY
                     </Text>
                   )}
                 </TouchableOpacity>
@@ -295,7 +281,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
                       styles.testResultBox,
                       {
                         backgroundColor: testResult.success
-                          ? theme.status.successBg
+                          ? theme.accentCyanBg
                           : theme.status.dangerBg,
                       },
                     ]}>
@@ -304,11 +290,11 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
                         styles.testResultTitle,
                         {
                           color: testResult.success
-                            ? theme.status.success
+                            ? theme.accentCyan
                             : theme.status.danger,
                         },
                       ]}>
-                      {testResult.success ? '✓ Webhook Connected (HTTP 200)' : '✗ Webhook Ping Failed'}
+                      {testResult.success ? '✓ GATEWAY LINK VERIFIED (HTTP 200)' : '✗ GATEWAY PING FAILED'}
                     </Text>
                     <Text style={[styles.testResultMsg, { color: theme.textSecondary }]}>
                       {testResult.message}
@@ -322,10 +308,10 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
             {currentStep === 3 && (
               <View style={[styles.stepCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                 <Text style={[styles.stepHeading, { color: theme.textPrimary }]}>
-                  Uninterrupted Background Operation
+                  BACKGROUND DAEMON SHIELD
                 </Text>
                 <Text style={[styles.stepBody, { color: theme.textSecondary }]}>
-                  Android battery savers may terminate background monitoring. Exempt ACN to keep monitoring active 24/7.
+                  Exempt ACN from Android battery throttling to maintain 24/7 background telemetry.
                 </Text>
 
                 <View
@@ -333,31 +319,29 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
                     styles.batteryStatusBox,
                     {
                       backgroundColor: isBatteryOptimized
-                        ? theme.status.successBg
-                        : theme.status.warningBg,
+                        ? theme.accentCyanBg
+                        : theme.accentOrangeBg,
                     },
                   ]}>
-                  <Feather
-                    name={isBatteryOptimized ? 'shield' : 'alert-circle'}
-                    size={18}
-                    color={isBatteryOptimized ? theme.status.success : theme.status.warning}
-                  />
+                  <Text style={[styles.batteryLed, { color: isBatteryOptimized ? theme.accentCyan : theme.accentOrange }]}>
+                    ●
+                  </Text>
                   <View style={{ flex: 1 }}>
                     <Text
                       style={[
                         styles.batteryStatusTitle,
                         {
                           color: isBatteryOptimized
-                            ? theme.status.success
-                            : theme.status.warning,
+                            ? theme.accentCyan
+                            : theme.accentOrange,
                         },
                       ]}>
-                      {isBatteryOptimized ? 'Background Shield Active' : 'Battery Saver Restriction Active'}
+                      {isBatteryOptimized ? 'DAEMON SHIELD ARMED' : 'BATTERY RESTRICTION ACTIVE'}
                     </Text>
                     <Text style={[styles.batteryStatusSub, { color: theme.textSecondary }]}>
                       {isBatteryOptimized
-                        ? 'ACN is exempted from battery restrictions and will reliably monitor all calls.'
-                        : 'Tap below to exempt ACN from Android battery killing.'}
+                        ? 'ACN is exempt from Android process killing.'
+                        : 'Tap below to exempt ACN from background sleep.'}
                     </Text>
                   </View>
                 </View>
@@ -366,59 +350,52 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
                   <TouchableOpacity
                     style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
                     onPress={onOpenBatterySettings}>
-                    <Feather name="settings" size={13} color={theme.primaryForeground} />
                     <Text style={[styles.primaryBtnText, { color: theme.primaryForeground }]}>
-                      Exempt from Battery Restrictions
+                      OPEN BATTERY OPTIMIZATION SETTINGS
                     </Text>
                   </TouchableOpacity>
                 )}
               </View>
             )}
 
-            {/* STEP 4: ACTIVATE */}
+            {/* STEP 4: ARM */}
             {currentStep === 4 && (
               <View style={[styles.stepCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                 <Text style={[styles.stepHeading, { color: theme.textPrimary }]}>
-                  Ready for Autonomous Operation
+                  READY TO ARM DISPATCHER
                 </Text>
                 <Text style={[styles.stepBody, { color: theme.textSecondary }]}>
-                  ACN is fully configured. It runs reliably in the background without needing a PC or Metro connection.
+                  Calibration complete. The telemetry daemon operates independently 24/7.
                 </Text>
 
                 <View style={[styles.readySummary, { backgroundColor: theme.surfaceSubdued, borderColor: theme.borderSubtle }]}>
                   <View style={styles.summaryRow}>
-                    <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Call Detection</Text>
-                    <Text style={[styles.summaryVal, { color: theme.status.success }]}>READY</Text>
+                    <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>CALL SENSORS</Text>
+                    <Text style={[styles.summaryVal, { color: theme.accentCyan }]}>ARMED</Text>
                   </View>
                   <View style={styles.summaryRow}>
-                    <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Offline Event Queue</Text>
-                    <Text style={[styles.summaryVal, { color: theme.status.success }]}>ACTIVE</Text>
+                    <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>OFFLINE BUFFER</Text>
+                    <Text style={[styles.summaryVal, { color: theme.accentCyan }]}>ACTIVE</Text>
                   </View>
                   <View style={styles.summaryRow}>
-                    <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Device Boot Auto-Start</Text>
-                    <Text style={[styles.summaryVal, { color: theme.status.success }]}>REGISTERED</Text>
-                  </View>
-                  <View style={styles.summaryRow}>
-                    <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Privacy Policy</Text>
-                    <Text style={[styles.summaryVal, { color: theme.textMuted }]}>ZERO AUDIO RECORDED</Text>
+                    <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>BOOT AUTO-RESTART</Text>
+                    <Text style={[styles.summaryVal, { color: theme.accentCyan }]}>CONFIGURED</Text>
                   </View>
                 </View>
 
-                <TouchableOpacity style={styles.activateBtn} onPress={onFinishSetup}>
-                  <Feather name="play" size={14} color="#FFFFFF" />
-                  <Text style={styles.activateBtnText}>Start Live Monitoring</Text>
+                <TouchableOpacity style={[styles.activateBtn, { backgroundColor: theme.accentOrange }]} onPress={onFinishSetup}>
+                  <Text style={styles.activateBtnText}>ARM TELEMETRY TRANSMITTER</Text>
                 </TouchableOpacity>
               </View>
             )}
 
-            {/* Step Navigation Buttons */}
+            {/* Navigation */}
             <View style={styles.navRow}>
               {currentStep > 1 && (
                 <TouchableOpacity
                   style={[styles.backBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
                   onPress={() => setCurrentStep((prev) => prev - 1)}>
-                  <Feather name="arrow-left" size={13} color={theme.textSecondary} />
-                  <Text style={[styles.backBtnText, { color: theme.textSecondary }]}>Back</Text>
+                  <Text style={[styles.backBtnText, { color: theme.textSecondary }]}>&lt; PREV</Text>
                 </TouchableOpacity>
               )}
 
@@ -426,8 +403,7 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
                 <TouchableOpacity
                   style={[styles.nextBtn, { backgroundColor: theme.primary }, currentStep === 1 && { marginLeft: 'auto' }]}
                   onPress={() => setCurrentStep((prev) => prev + 1)}>
-                  <Text style={[styles.nextBtnText, { color: theme.primaryForeground }]}>Next</Text>
-                  <Feather name="arrow-right" size={13} color={theme.primaryForeground} />
+                  <Text style={[styles.nextBtnText, { color: theme.primaryForeground }]}>NEXT &gt;</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -445,8 +421,8 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheetContainer: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: BrandTheme.radius.xs,
+    borderTopRightRadius: BrandTheme.radius.xs,
     borderWidth: 1,
     maxHeight: '90%',
     paddingBottom: 20,
@@ -455,91 +431,105 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingTop: 16,
-    paddingBottom: 12,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 10,
     borderBottomWidth: 1,
   },
   wizardTitle: {
-    fontSize: 12,
-    fontWeight: '800',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10.5,
+    fontWeight: '900',
     letterSpacing: 0.8,
   },
   wizardSubtitle: {
-    fontSize: 11,
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9.5,
+    fontWeight: '800',
     marginTop: 2,
   },
   closeBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: BrandTheme.radius.full,
+    width: 26,
+    height: 26,
+    borderRadius: BrandTheme.radius.xs,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepperContainer: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     borderBottomWidth: 1,
   },
   stepItem: {
     alignItems: 'center',
-    gap: 4,
+    gap: 3,
   },
-  stepCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: BrandTheme.radius.full,
+  stepBox: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 2,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepNum: {
-    fontSize: 9.5,
-    fontWeight: '700',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9,
+    fontWeight: '900',
   },
   stepLabel: {
-    fontSize: 10,
-    fontWeight: '600',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 8.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   scrollContent: {
     flexGrow: 0,
   },
   scrollInner: {
-    padding: 16,
-    gap: 14,
+    padding: 12,
+    gap: 10,
   },
   stepCard: {
-    borderRadius: BrandTheme.radius.md,
-    padding: 15,
+    borderRadius: BrandTheme.radius.xs,
+    padding: 12,
     borderWidth: 1,
   },
   stepHeading: {
-    fontSize: 14.5,
-    fontWeight: '800',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 12,
+    fontWeight: '900',
+    letterSpacing: 0.8,
     marginBottom: 4,
   },
   stepBody: {
-    fontSize: 12,
-    lineHeight: 17,
-    marginBottom: 12,
+    fontSize: 11.5,
+    lineHeight: 16,
+    marginBottom: 10,
   },
   permsChecklist: {
-    gap: 10,
-    marginBottom: 14,
+    gap: 8,
+    marginBottom: 12,
   },
   checkRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
+    gap: 8,
+  },
+  checkLed: {
+    fontSize: 10,
+    marginTop: 1,
   },
   checkInfo: {
     flex: 1,
   },
   checkTitle: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 11,
+    fontWeight: '800',
     marginBottom: 1,
   },
   checkSub: {
@@ -547,56 +537,58 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   primaryBtn: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    paddingVertical: 11,
-    borderRadius: BrandTheme.radius.md,
+    paddingVertical: 10,
+    borderRadius: BrandTheme.radius.xs,
     marginTop: 4,
   },
   primaryBtnText: {
-    fontWeight: '700',
-    fontSize: 12.5,
+    fontFamily: BrandTheme.typography.monoFont,
+    fontWeight: '900',
+    fontSize: 11,
+    letterSpacing: 0.8,
   },
   btnDisabled: {
     opacity: 0.45,
   },
   successBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    padding: 9,
-    borderRadius: BrandTheme.radius.md,
+    padding: 8,
+    borderRadius: BrandTheme.radius.xs,
     borderWidth: 1,
+    alignItems: 'center',
   },
   successBannerText: {
-    fontSize: 11.5,
-    fontWeight: '700',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10,
+    fontWeight: '900',
   },
   inputLabel: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9,
+    fontWeight: '800',
     letterSpacing: 0.8,
-    marginBottom: 4,
+    marginBottom: 3,
     marginTop: 4,
   },
   input: {
-    borderRadius: BrandTheme.radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    fontSize: 12.5,
+    fontFamily: BrandTheme.typography.monoFont,
+    borderRadius: BrandTheme.radius.xs,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    fontSize: 11.5,
     borderWidth: 1,
-    marginBottom: 8,
+    marginBottom: 7,
   },
   testResultBox: {
-    marginTop: 10,
-    padding: 10,
-    borderRadius: BrandTheme.radius.md,
+    marginTop: 8,
+    padding: 8,
+    borderRadius: BrandTheme.radius.xs,
   },
   testResultTitle: {
-    fontSize: 11.5,
-    fontWeight: '700',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10,
+    fontWeight: '800',
     marginBottom: 2,
   },
   testResultMsg: {
@@ -604,25 +596,29 @@ const styles = StyleSheet.create({
   },
   batteryStatusBox: {
     flexDirection: 'row',
-    gap: 10,
-    padding: 11,
-    borderRadius: BrandTheme.radius.md,
-    marginBottom: 12,
+    gap: 8,
+    padding: 9,
+    borderRadius: BrandTheme.radius.xs,
+    marginBottom: 10,
+  },
+  batteryLed: {
+    fontSize: 12,
   },
   batteryStatusTitle: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10.5,
+    fontWeight: '800',
     marginBottom: 2,
   },
   batteryStatusSub: {
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 10.5,
+    lineHeight: 14,
   },
   readySummary: {
-    borderRadius: BrandTheme.radius.md,
-    padding: 11,
-    gap: 7,
-    marginBottom: 14,
+    borderRadius: BrandTheme.radius.xs,
+    padding: 10,
+    gap: 5,
+    marginBottom: 10,
     borderWidth: 1,
   },
   summaryRow: {
@@ -631,26 +627,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   summaryLabel: {
-    fontSize: 11,
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10,
+    fontWeight: '700',
   },
   summaryVal: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9.5,
+    fontWeight: '900',
   },
   activateBtn: {
-    backgroundColor: '#059669',
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    paddingVertical: 12,
-    borderRadius: BrandTheme.radius.md,
+    paddingVertical: 11,
+    borderRadius: BrandTheme.radius.xs,
   },
   activateBtnText: {
     color: '#FFFFFF',
-    fontWeight: '800',
-    fontSize: 13,
+    fontFamily: BrandTheme.typography.monoFont,
+    fontWeight: '900',
+    fontSize: 11.5,
+    letterSpacing: 0.8,
   },
   navRow: {
     flexDirection: 'row',
@@ -659,29 +656,25 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingVertical: 7,
-    paddingHorizontal: 11,
-    borderRadius: BrandTheme.radius.md,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: BrandTheme.radius.xs,
     borderWidth: 1,
   },
   backBtnText: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10,
+    fontWeight: '800',
   },
   nextBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingVertical: 7,
-    paddingHorizontal: 13,
-    borderRadius: BrandTheme.radius.md,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: BrandTheme.radius.xs,
     marginLeft: 'auto',
   },
   nextBtnText: {
-    fontSize: 11.5,
-    fontWeight: '700',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10,
+    fontWeight: '900',
   },
 });

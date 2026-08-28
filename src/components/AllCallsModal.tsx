@@ -70,11 +70,11 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
   });
 
   const filterOptions: { label: string; key: FilterCategory }[] = [
-    { label: 'All Calls', key: 'ALL' },
-    { label: 'Answered', key: 'INCOMING' },
-    { label: 'Missed', key: 'MISSED' },
-    { label: 'Outbound', key: 'OUTGOING' },
-    { label: 'Pending', key: 'PENDING' },
+    { label: 'ALL LOGS', key: 'ALL' },
+    { label: 'ANSWERED', key: 'INCOMING' },
+    { label: 'MISSED', key: 'MISSED' },
+    { label: 'OUTBOUND', key: 'OUTGOING' },
+    { label: 'QUEUED', key: 'PENDING' },
   ];
 
   return (
@@ -88,29 +88,28 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
             paddingBottom: Math.max(insets.bottom, 12),
           },
         ]}>
-        {/* Modal Top Header */}
-        <View style={[styles.header, { borderBottomColor: theme.border }]}>
+        {/* Hardware Stencil Top Header */}
+        <View style={[styles.header, { borderBottomColor: theme.borderStrong, backgroundColor: theme.surfaceSubdued }]}>
           <TouchableOpacity
-            style={[styles.backBtn, { backgroundColor: theme.surfaceSubdued }]}
+            style={[styles.backBtn, { backgroundColor: theme.surface, borderColor: theme.borderStrong }]}
             onPress={onClose}>
-            <Feather name="arrow-left" size={16} color={theme.textPrimary} />
+            <Feather name="arrow-left" size={15} color={theme.textPrimary} />
           </TouchableOpacity>
 
           <View style={styles.headerTitleGroup}>
             <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
-              ALL CALL RECORDS
+              SIGNAL TAPE BUFFER
             </Text>
-            <Text style={[styles.headerSubtitle, { color: theme.textMuted }]}>
-              {filteredEvents.length} recorded events
+            <Text style={[styles.headerSubtitle, { color: theme.accentCyan }]}>
+              {filteredEvents.length} FRAMES CAPTURED
             </Text>
           </View>
 
           {events.length > 0 ? (
             <TouchableOpacity
-              style={[styles.clearBtn, { backgroundColor: theme.status.dangerBg }]}
+              style={[styles.clearBtn, { backgroundColor: theme.status.dangerBg, borderColor: theme.status.dangerBorder }]}
               onPress={onClearHistory}>
-              <Feather name="trash-2" size={11} color={theme.status.danger} />
-              <Text style={[styles.clearText, { color: theme.status.danger }]}>Clear</Text>
+              <Text style={[styles.clearText, { color: theme.status.danger }]}>PURGE</Text>
             </TouchableOpacity>
           ) : (
             <View style={{ width: 32 }} />
@@ -119,11 +118,11 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
 
         <View style={styles.content}>
           {/* Search Input Bar */}
-          <View style={[styles.searchBar, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <Feather name="search" size={14} color={theme.textMuted} />
+          <View style={[styles.searchBar, { backgroundColor: theme.surface, borderColor: theme.borderStrong }]}>
+            <Text style={[styles.searchPrompt, { color: theme.accentOrange }]}>&gt;</Text>
             <TextInput
               style={[styles.searchInput, { color: theme.textPrimary }]}
-              placeholder="Search by phone number or event UUID..."
+              placeholder="SEARCH TEL.NUM OR UUID..."
               placeholderTextColor={theme.textMuted}
               value={searchQuery}
               onChangeText={setSearchQuery}
@@ -148,7 +147,7 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
                     styles.filterChip,
                     {
                       backgroundColor: isActive ? theme.surfaceActive : theme.surface,
-                      borderColor: isActive ? theme.borderStrong : theme.border,
+                      borderColor: isActive ? theme.borderHighlight : theme.border,
                     },
                   ]}
                   onPress={() => setFilter(opt.key)}>
@@ -167,16 +166,11 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
           {/* Call Feed */}
           {filteredEvents.length === 0 ? (
             <View style={[styles.emptyContainer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <View style={[styles.emptyIconCircle, { backgroundColor: theme.surfaceSubdued, borderColor: theme.borderSubtle }]}>
-                <Feather name="phone-call" size={22} color={theme.textMuted} />
-              </View>
-              <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
-                {searchQuery.length > 0 ? 'No matching call records' : 'No recorded calls found'}
+              <Text style={[styles.emptyAscii, { color: theme.textMuted }]}>
+                [ NO SIGNAL ENTRIES FOUND ]
               </Text>
-              <Text style={[styles.emptySubtitle, { color: theme.textMuted }]}>
-                {searchQuery.length > 0
-                  ? 'Try adjusting your search criteria or category filter.'
-                  : 'As SIM calls occur on this Android device, ACN will capture numbers, classify outcomes, and synchronize with your webhook.'}
+              <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
+                Try adjusting search keywords or category filters.
               </Text>
             </View>
           ) : (
@@ -194,8 +188,8 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
                 <RefreshControl
                   refreshing={isLoading}
                   onRefresh={onRefresh}
-                  tintColor={theme.primary}
-                  colors={[theme.primary]}
+                  tintColor={theme.accentOrange}
+                  colors={[theme.accentOrange]}
                 />
               }
             />
@@ -222,14 +216,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderBottomWidth: 1,
   },
   backBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: BrandTheme.radius.full,
+    width: 30,
+    height: 30,
+    borderRadius: BrandTheme.radius.xs,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -237,86 +232,89 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 13,
-    fontWeight: '800',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 12,
+    fontWeight: '900',
     letterSpacing: 0.8,
   },
   headerSubtitle: {
-    fontSize: 11,
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
     marginTop: 1,
   },
   clearBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: BrandTheme.radius.sm,
+    paddingHorizontal: 7,
+    paddingVertical: 3.5,
+    borderRadius: BrandTheme.radius.xs,
+    borderWidth: 1,
   },
   clearText: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.6,
   },
   content: {
     flex: 1,
-    padding: 16,
+    padding: 14,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: BrandTheme.radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    borderRadius: BrandTheme.radius.xs,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderWidth: 1,
-    marginBottom: 10,
+    marginBottom: 8,
+  },
+  searchPrompt: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 13,
+    fontWeight: '900',
   },
   searchInput: {
     flex: 1,
-    fontSize: 13,
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 12,
     padding: 0,
   },
   filterRow: {
     flexDirection: 'row',
-    gap: 6,
-    marginBottom: 12,
+    gap: 5,
+    marginBottom: 10,
     flexWrap: 'wrap',
   },
   filterChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: BrandTheme.radius.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: BrandTheme.radius.xs,
     borderWidth: 1,
   },
   filterChipText: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   emptyContainer: {
-    borderRadius: BrandTheme.radius.lg,
-    padding: 32,
+    borderRadius: BrandTheme.radius.xs,
+    padding: 28,
     alignItems: 'center',
     borderWidth: 1,
-    marginTop: 20,
+    marginTop: 16,
   },
-  emptyIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: BrandTheme.radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-    borderWidth: 1,
-  },
-  emptyTitle: {
-    fontSize: 14,
-    fontWeight: '700',
+  emptyAscii: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 11.5,
+    fontWeight: '900',
+    letterSpacing: 0.8,
     marginBottom: 4,
   },
   emptySubtitle: {
-    fontSize: 12,
+    fontSize: 11.5,
     textAlign: 'center',
-    lineHeight: 18,
-    maxWidth: 280,
   },
 });

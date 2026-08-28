@@ -34,57 +34,52 @@ export const CallEventList: React.FC<CallEventListProps> = ({
   const [selectedEvent, setSelectedEvent] = useState<CallEventRecord | null>(null);
   const [showAllCallsModal, setShowAllCallsModal] = useState(false);
 
-  // Home screen displays only top 5 recent events
   const top5Events = events.slice(0, 5);
 
   return (
     <View style={styles.container}>
-      {/* Clickable Header Row across the whole line */}
+      {/* Hardware Stencil Header Bar */}
       <TouchableOpacity
         activeOpacity={0.7}
         onPress={() => setShowAllCallsModal(true)}
         style={[
           styles.headerBar,
           {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
+            backgroundColor: theme.surfaceSubdued,
+            borderColor: theme.borderStrong,
           },
         ]}>
         <View style={styles.headerLeft}>
-          <Feather name="clock" size={13} color={theme.textMuted} />
+          <Text style={[styles.logIndicator, { color: theme.accentOrange }]}>●</Text>
           <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
-            RECENT CALL ACTIVITY
+            SIGNAL LOG TAPE
           </Text>
           <View
             style={[
-              styles.countBadge,
-              { backgroundColor: theme.surfaceSubdued, borderColor: theme.borderSubtle },
+              styles.countTag,
+              { backgroundColor: theme.surface, borderColor: theme.borderSubtle },
             ]}>
-            <Text style={[styles.countBadgeText, { color: theme.textSecondary }]}>
-              {events.length}
+            <Text style={[styles.countTagText, { color: theme.textSecondary }]}>
+              {top5Events.length}/{events.length}
             </Text>
           </View>
         </View>
 
         <View style={styles.headerRight}>
-          <Text style={[styles.viewAllText, { color: theme.textMuted }]}>
-            View All
+          <Text style={[styles.viewAllText, { color: theme.accentCyan }]}>
+            VIEW ALL →
           </Text>
-          <Feather name="arrow-right" size={13} color={theme.textMuted} />
         </View>
       </TouchableOpacity>
 
-      {/* Top 5 Events List / Empty State */}
+      {/* Top 5 Calls / Empty State */}
       {top5Events.length === 0 ? (
-        <View style={[styles.emptyContainer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[styles.emptyIconCircle, { backgroundColor: theme.surfaceSubdued, borderColor: theme.borderSubtle }]}>
-            <Feather name="phone-call" size={20} color={theme.textMuted} />
-          </View>
-          <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
-            No recorded calls yet
+        <View style={[styles.emptyBay, { backgroundColor: theme.surface, borderColor: theme.borderSubtle }]}>
+          <Text style={[styles.emptyAscii, { color: theme.textMuted }]}>
+            [ NO SIGNAL ACTIVITY CAPTURED ]
           </Text>
-          <Text style={[styles.emptySubtitle, { color: theme.textMuted }]}>
-            When SIM calls occur, ACN will capture numbers, classify outcomes, and synchronize with your webhook.
+          <Text style={[styles.emptySub, { color: theme.textSecondary }]}>
+            Transmitter armed. Incoming & outgoing SIM calls will stream directly into this tape buffer.
           </Text>
         </View>
       ) : (
@@ -101,8 +96,8 @@ export const CallEventList: React.FC<CallEventListProps> = ({
             <RefreshControl
               refreshing={isLoading}
               onRefresh={onRefresh}
-              tintColor={theme.primary}
-              colors={[theme.primary]}
+              tintColor={theme.accentOrange}
+              colors={[theme.accentOrange]}
             />
           }
           scrollEnabled={false}
@@ -133,36 +128,41 @@ export const CallEventList: React.FC<CallEventListProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 24,
+    marginBottom: 20,
   },
   headerBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 10,
+    paddingVertical: 8,
     paddingHorizontal: 12,
-    borderRadius: BrandTheme.radius.md,
+    borderRadius: BrandTheme.radius.xs,
     borderWidth: 1,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
   },
+  logIndicator: {
+    fontSize: 10,
+  },
   headerTitle: {
-    fontSize: 11,
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10.5,
     fontWeight: '800',
     letterSpacing: 0.8,
   },
-  countBadge: {
-    paddingHorizontal: 6,
+  countTag: {
+    paddingHorizontal: 5,
     paddingVertical: 1,
-    borderRadius: BrandTheme.radius.full,
+    borderRadius: 2,
     borderWidth: 1,
   },
-  countBadgeText: {
-    fontSize: 9.5,
+  countTagText: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -172,33 +172,28 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   viewAllText: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  emptyBay: {
+    borderRadius: BrandTheme.radius.xs,
+    padding: 22,
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  emptyAscii: {
+    fontFamily: BrandTheme.typography.monoFont,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    marginBottom: 6,
   },
-  emptyContainer: {
-    borderRadius: BrandTheme.radius.lg,
-    padding: 24,
-    alignItems: 'center',
-    borderWidth: 1,
-  },
-  emptyIconCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: BrandTheme.radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-    borderWidth: 1,
-  },
-  emptyTitle: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    marginBottom: 3,
-  },
-  emptySubtitle: {
-    fontSize: 11.5,
+  emptySub: {
+    fontSize: 11,
     textAlign: 'center',
     lineHeight: 16,
-    maxWidth: 280,
+    maxWidth: 270,
   },
 });

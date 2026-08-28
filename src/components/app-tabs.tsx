@@ -1,9 +1,10 @@
 import React from 'react';
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/context/ThemeContext';
+import { BrandTheme } from '@/constants/theme';
 
 export default function AppTabs() {
   const insets = useSafeAreaInsets();
@@ -16,7 +17,7 @@ export default function AppTabs() {
         tabBarShowLabel: false,
         tabBarStyle: {
           backgroundColor: theme.surface,
-          borderTopColor: theme.border,
+          borderTopColor: theme.borderStrong,
           borderTopWidth: 1,
           height: 52 + Math.max(insets.bottom, 8),
           paddingBottom: Math.max(insets.bottom, 6),
@@ -24,7 +25,7 @@ export default function AppTabs() {
           elevation: 0,
           shadowOpacity: 0,
         },
-        tabBarActiveTintColor: theme.primary,
+        tabBarActiveTintColor: theme.accentOrange,
         tabBarInactiveTintColor: theme.textMuted,
         tabBarButton: (props: any) => (
           <TouchableOpacity
@@ -43,12 +44,21 @@ export default function AppTabs() {
         options={{
           title: 'Home',
           tabBarIcon: ({ color, focused }) => (
-            <Feather
-              name="home"
-              size={22}
-              color={color}
-              style={{ transform: [{ scale: focused ? 1.05 : 1 }] }}
-            />
+            <View style={styles.iconWrapper}>
+              <Feather
+                name="home"
+                size={21}
+                color={color}
+              />
+              {focused && (
+                <View
+                  style={[
+                    styles.activePip,
+                    { backgroundColor: theme.accentOrange },
+                  ]}
+                />
+              )}
+            </View>
           ),
         }}
       />
@@ -57,12 +67,21 @@ export default function AppTabs() {
         options={{
           title: 'Settings',
           tabBarIcon: ({ color, focused }) => (
-            <Feather
-              name="settings"
-              size={22}
-              color={color}
-              style={{ transform: [{ scale: focused ? 1.05 : 1 }] }}
-            />
+            <View style={styles.iconWrapper}>
+              <Feather
+                name="settings"
+                size={21}
+                color={color}
+              />
+              {focused && (
+                <View
+                  style={[
+                    styles.activePip,
+                    { backgroundColor: theme.accentOrange },
+                  ]}
+                />
+              )}
+            </View>
           ),
         }}
       />
@@ -75,5 +94,15 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  iconWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+  },
+  activePip: {
+    width: 3.5,
+    height: 3.5,
+    borderRadius: BrandTheme.radius.full,
   },
 });

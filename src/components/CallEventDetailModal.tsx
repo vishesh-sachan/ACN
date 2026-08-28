@@ -35,46 +35,15 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
 
   const isSim2 = event.simSlot === 1;
 
-  const getEventBadge = () => {
-    switch (event.eventType) {
-      case 'incoming_answered':
-        return { label: 'Incoming Answered', color: theme.status.success, bg: theme.status.successBg };
-      case 'incoming_missed':
-        return { label: 'Missed Call', color: theme.status.warning, bg: theme.status.warningBg };
-      case 'incoming_rejected':
-        return { label: 'Rejected Call', color: theme.status.danger, bg: theme.status.dangerBg };
-      case 'outgoing_answered':
-        return { label: 'Outgoing Answered', color: theme.status.info, bg: theme.status.infoBg };
-      case 'outgoing_cancelled':
-        return { label: 'Outgoing Cancelled', color: theme.textMuted, bg: theme.surfaceSubdued };
-      default:
-        return { label: event.eventType.replace(/_/g, ' ').toUpperCase(), color: theme.textSecondary, bg: theme.surfaceSubdued };
-    }
-  };
-
-  const getSyncBadge = () => {
-    switch (event.syncStatus) {
-      case 'SYNCED':
-        return { label: 'DELIVERED', color: theme.status.success, bg: theme.status.successBg };
-      case 'SYNCING':
-        return { label: 'DISPATCHING...', color: theme.status.info, bg: theme.status.infoBg };
-      case 'FAILED':
-        return { label: 'DELIVERY FAILED', color: theme.status.danger, bg: theme.status.dangerBg };
-      case 'PENDING':
-      default:
-        return { label: 'PENDING SYNC', color: theme.status.warning, bg: theme.status.warningBg };
-    }
-  };
-
   const handleResend = async () => {
     if (!onResend) return;
     setIsResending(true);
     setResendStatus(null);
     try {
       const ok = await onResend(event);
-      setResendStatus(ok ? '✓ Dispatched to webhook successfully' : '✗ Dispatch failed, queued for retry');
+      setResendStatus(ok ? '✓ RE-TRANSMITTED TO GATEWAY (HTTP 200)' : '✗ GATEWAY ERROR: BUFFERED FOR RETRY');
     } catch (e: any) {
-      setResendStatus(`✗ Error: ${e.message}`);
+      setResendStatus(`✗ ERROR: ${e.message}`);
     } finally {
       setIsResending(false);
     }
@@ -85,8 +54,6 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const badge = getEventBadge();
-  const sync = getSyncBadge();
   const payloadObj = {
     eventId: event.eventId,
     eventType: event.eventType,
@@ -109,32 +76,29 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
               borderColor: theme.borderStrong,
             },
           ]}>
-          {/* Sheet Header */}
-          <View style={[styles.sheetHeader, { borderBottomColor: theme.border }]}>
+          {/* Stencil Header */}
+          <View style={[styles.sheetHeader, { borderBottomColor: theme.border, backgroundColor: theme.surfaceSubdued }]}>
             <View style={styles.headerLeft}>
-              <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-                <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
-              </View>
-              <View style={[styles.badge, { backgroundColor: sync.bg }]}>
-                <Text style={[styles.badgeText, { color: sync.color }]}>{sync.label}</Text>
-              </View>
+              <Text style={[styles.headerCode, { color: theme.textPrimary }]}>
+                DIAGNOSTIC READOUT // EVENT DECODER
+              </Text>
             </View>
 
             <TouchableOpacity
-              style={[styles.closeBtn, { backgroundColor: theme.surfaceSubdued }]}
+              style={[styles.closeBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
               onPress={onClose}>
-              <Feather name="x" size={16} color={theme.textSecondary} />
+              <Feather name="x" size={14} color={theme.textPrimary} />
             </TouchableOpacity>
           </View>
 
           <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollInner}>
-            {/* Phone Number Hero */}
-            <View style={styles.heroSection}>
+            {/* Caller ID Hero */}
+            <View style={[styles.heroBay, { backgroundColor: theme.surface, borderColor: theme.border }]}>
               <Text style={[styles.heroNumber, { color: theme.textPrimary }]}>{event.phoneNumber}</Text>
               <View style={styles.metaRow}>
                 <View
                   style={[
-                    styles.simPill,
+                    styles.chPill,
                     {
                       backgroundColor: isSim2 ? theme.sim.sim2Bg : theme.sim.sim1Bg,
                       borderColor: isSim2 ? theme.sim.sim2Border : theme.sim.sim1Border,
@@ -142,144 +106,91 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
                   ]}>
                   <Text
                     style={[
-                      styles.simPillText,
+                      styles.chPillText,
                       { color: isSim2 ? theme.sim.sim2 : theme.sim.sim1 },
                     ]}>
-                    {isSim2 ? 'SIM 2 (Work)' : 'SIM 1 (Primary)'}
+                    {isSim2 ? 'CH 02 // SIM 2' : 'CH 01 // SIM 1'}
                   </Text>
                 </View>
-                <Text style={[styles.heroMetaText, { color: theme.textMuted }]}>
-                  {event.direction.toUpperCase()} • {event.durationSeconds}s duration
+                <Text style={[styles.heroMetaText, { color: theme.accentCyan }]}>
+                  {event.direction.toUpperCase()} • {event.durationSeconds}s DURATION
                 </Text>
               </View>
             </View>
 
-            {/* Visual Call Lifecycle Timeline */}
+            {/* Technical Parameter Readout Table */}
             <View style={[styles.sectionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>EVENT LIFECYCLE</Text>
-              
-              <View style={styles.timelineRow}>
-                <View style={styles.timelineStep}>
-                  <View style={[styles.timelineDot, { backgroundColor: theme.status.info }]} />
-                  <Text style={[styles.timelineStepTitle, { color: theme.textPrimary }]}>Detected</Text>
-                  <Text style={[styles.timelineStepTime, { color: theme.textMuted }]}>
-                    {new Date(event.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                  </Text>
-                </View>
-
-                <View style={[styles.timelineLine, { backgroundColor: theme.borderStrong }]} />
-
-                <View style={styles.timelineStep}>
-                  <View
-                    style={[
-                      styles.timelineDot,
-                      {
-                        backgroundColor:
-                          event.eventType === 'incoming_missed' || event.eventType === 'incoming_rejected'
-                            ? theme.status.warning
-                            : theme.status.success,
-                      },
-                    ]}
-                  />
-                  <Text style={[styles.timelineStepTitle, { color: theme.textPrimary }]}>
-                    {event.durationSeconds > 0 ? 'Answered' : 'Missed'}
-                  </Text>
-                  <Text style={[styles.timelineStepTime, { color: theme.textMuted }]}>
-                    {event.durationSeconds}s duration
-                  </Text>
-                </View>
-
-                <View style={[styles.timelineLine, { backgroundColor: theme.borderStrong }]} />
-
-                <View style={styles.timelineStep}>
-                  <View
-                    style={[
-                      styles.timelineDot,
-                      {
-                        backgroundColor:
-                          event.syncStatus === 'SYNCED'
-                            ? theme.status.success
-                            : event.syncStatus === 'FAILED'
-                            ? theme.status.danger
-                            : theme.status.warning,
-                      },
-                    ]}
-                  />
-                  <Text style={[styles.timelineStepTitle, { color: theme.textPrimary }]}>
-                    {event.syncStatus === 'SYNCED' ? 'Delivered' : 'Queued'}
-                  </Text>
-                  <Text style={[styles.timelineStepTime, { color: theme.textMuted }]}>
-                    {event.syncStatus === 'SYNCED' ? 'Webhook OK' : `Try #${event.retryCount}`}
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            {/* Properties Table */}
-            <View style={[styles.sectionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>CALL DETAILS</Text>
+              <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
+                TELEMETRY PARAMETERS
+              </Text>
               
               <View style={[styles.propertyRow, { borderBottomColor: theme.borderSubtle }]}>
-                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>Event ID</Text>
+                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>EVENT UUID</Text>
                 <Text style={[styles.propertyValue, styles.monoValue, { color: theme.textPrimary }]} numberOfLines={1}>
                   {event.eventId}
                 </Text>
               </View>
 
               <View style={[styles.propertyRow, { borderBottomColor: theme.borderSubtle }]}>
-                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>Outcome</Text>
-                <Text style={[styles.propertyValue, { color: theme.textPrimary }]}>{event.eventType}</Text>
+                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>SIGNAL CLASSIFICATION</Text>
+                <Text style={[styles.propertyValue, styles.monoValue, { color: theme.accentOrange }]}>
+                  {event.eventType.toUpperCase()}
+                </Text>
               </View>
 
               <View style={[styles.propertyRow, { borderBottomColor: theme.borderSubtle }]}>
-                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>Timestamp (ISO)</Text>
+                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>TIMESTAMP (UTC)</Text>
                 <Text style={[styles.propertyValue, styles.monoValue, { color: theme.textPrimary }]} numberOfLines={1}>
                   {event.timestamp}
                 </Text>
               </View>
 
               <View style={[styles.propertyRow, { borderBottomColor: theme.borderSubtle }]}>
-                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>Recorded At</Text>
-                <Text style={[styles.propertyValue, { color: theme.textPrimary }]}>
-                  {new Date(event.createdAt).toLocaleString()}
+                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>SYNC STATUS</Text>
+                <Text
+                  style={[
+                    styles.propertyValue,
+                    styles.monoValue,
+                    {
+                      color:
+                        event.syncStatus === 'SYNCED'
+                          ? theme.accentCyan
+                          : event.syncStatus === 'FAILED'
+                          ? theme.status.danger
+                          : theme.accentOrange,
+                    },
+                  ]}>
+                  {event.syncStatus} [ATTEMPTS: {event.retryCount}]
                 </Text>
-              </View>
-
-              <View style={[styles.propertyRow, { borderBottomColor: theme.borderSubtle }]}>
-                <Text style={[styles.propertyLabel, { color: theme.textSecondary }]}>Sync Attempts</Text>
-                <Text style={[styles.propertyValue, { color: theme.textPrimary }]}>{event.retryCount}</Text>
               </View>
 
               {event.errorMessage && (
                 <View style={[styles.propertyRow, styles.errorRow]}>
-                  <Text style={[styles.propertyLabel, { color: theme.status.danger }]}>Last Error</Text>
-                  <Text style={[styles.propertyValue, { color: theme.status.danger }]} numberOfLines={2}>
+                  <Text style={[styles.propertyLabel, { color: theme.status.danger }]}>LAST GATEWAY ERROR</Text>
+                  <Text style={[styles.propertyValue, styles.monoValue, { color: theme.status.danger }]} numberOfLines={2}>
                     {event.errorMessage}
                   </Text>
                 </View>
               )}
             </View>
 
-            {/* JSON Payload Viewer */}
+            {/* Phosphor Terminal JSON Viewer */}
             <View style={[styles.sectionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
               <View style={styles.codeHeader}>
-                <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>WEBHOOK JSON PAYLOAD</Text>
+                <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
+                  GATEWAY JSON PAYLOAD
+                </Text>
                 <TouchableOpacity
-                  style={[styles.copyBtn, { backgroundColor: theme.surfaceSubdued }]}
+                  style={[styles.copyBtn, { backgroundColor: theme.surfaceSubdued, borderColor: theme.border }]}
                   onPress={handleCopyPayload}>
-                  <Feather
-                    name={copied ? 'check' : 'copy'}
-                    size={11}
-                    color={copied ? theme.status.success : theme.textSecondary}
-                  />
-                  <Text style={[styles.copyBtnText, { color: copied ? theme.status.success : theme.textSecondary }]}>
-                    {copied ? 'Copied' : 'Copy JSON'}
+                  <Text style={[styles.copyBtnText, { color: copied ? theme.accentCyan : theme.textSecondary }]}>
+                    {copied ? '[ COPIED ]' : '[ COPY RAW DATA ]'}
                   </Text>
                 </TouchableOpacity>
               </View>
 
               <View style={[styles.codeBlock, { backgroundColor: theme.background, borderColor: theme.borderSubtle }]}>
-                <Text style={[styles.codeText, { color: theme.status.info }]}>
+                <Text style={[styles.codeText, { color: theme.accentCyan }]}>
                   {JSON.stringify(payloadObj, null, 2)}
                 </Text>
               </View>
@@ -287,8 +198,8 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
 
             {/* Status Feedback */}
             {resendStatus && (
-              <View style={[styles.statusBanner, { backgroundColor: theme.status.infoBg, borderColor: theme.status.infoBorder }]}>
-                <Text style={[styles.statusBannerText, { color: theme.status.info }]}>{resendStatus}</Text>
+              <View style={[styles.statusBanner, { backgroundColor: theme.surfaceSubdued, borderColor: theme.accentCyan }]}>
+                <Text style={[styles.statusBannerText, { color: theme.accentCyan }]}>{resendStatus}</Text>
               </View>
             )}
 
@@ -301,12 +212,9 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
                 {isResending ? (
                   <ActivityIndicator size="small" color={theme.primaryForeground} />
                 ) : (
-                  <>
-                    <Feather name="send" size={13} color={theme.primaryForeground} />
-                    <Text style={[styles.actionBtnText, { color: theme.primaryForeground }]}>
-                      Re-dispatch to Webhook
-                    </Text>
-                  </>
+                  <Text style={[styles.actionBtnText, { color: theme.primaryForeground }]}>
+                    RE-TRANSMIT TO GATEWAY
+                  </Text>
                 )}
               </TouchableOpacity>
             )}
@@ -324,8 +232,8 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheetContainer: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: BrandTheme.radius.md,
+    borderTopRightRadius: BrandTheme.radius.md,
     borderWidth: 1,
     maxHeight: '88%',
     paddingBottom: 24,
@@ -334,30 +242,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingTop: 16,
-    paddingBottom: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderBottomWidth: 1,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
   },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: BrandTheme.radius.full,
-  },
-  badgeText: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+  headerCode: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 0.8,
   },
   closeBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: BrandTheme.radius.full,
+    width: 26,
+    height: 26,
+    borderRadius: BrandTheme.radius.xs,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -365,85 +268,61 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   scrollInner: {
-    padding: 16,
-    gap: 12,
+    padding: 14,
+    gap: 10,
   },
-  heroSection: {
+  heroBay: {
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 10,
+    borderRadius: BrandTheme.radius.xs,
+    borderWidth: 1,
   },
   heroNumber: {
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: 0.8,
     fontVariant: ['tabular-nums'],
-    marginBottom: 5,
+    marginBottom: 4,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  simPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: BrandTheme.radius.sm,
+  chPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 2,
     borderWidth: 1,
   },
-  simPillText: {
+  chPillText: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9,
+    fontWeight: '800',
+  },
+  heroMetaText: {
+    fontFamily: BrandTheme.typography.monoFont,
     fontSize: 10,
     fontWeight: '700',
   },
-  heroMetaText: {
-    fontSize: 11.5,
-    fontWeight: '500',
-  },
   sectionCard: {
-    borderRadius: BrandTheme.radius.md,
-    padding: 14,
+    borderRadius: BrandTheme.radius.xs,
+    padding: 12,
     borderWidth: 1,
   },
   sectionTitle: {
-    fontSize: 9.5,
-    fontWeight: '700',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9,
+    fontWeight: '800',
     letterSpacing: 0.8,
-    marginBottom: 10,
-  },
-  timelineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-  },
-  timelineStep: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  timelineDot: {
-    width: 8,
-    height: 8,
-    borderRadius: BrandTheme.radius.full,
-    marginBottom: 4,
-  },
-  timelineStepTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    marginBottom: 1,
-  },
-  timelineStepTime: {
-    fontSize: 9.5,
-    fontWeight: '500',
-  },
-  timelineLine: {
-    height: 1,
-    flex: 0.7,
-    marginBottom: 14,
+    marginBottom: 8,
   },
   propertyRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: 5,
     borderBottomWidth: 1,
   },
   errorRow: {
@@ -451,71 +330,72 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   propertyLabel: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10,
+    fontWeight: '700',
   },
   propertyValue: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '700',
     maxWidth: '65%',
     textAlign: 'right',
   },
   monoValue: {
     fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 11,
   },
   codeHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   copyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: BrandTheme.radius.sm,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+    borderRadius: BrandTheme.radius.xs,
+    borderWidth: 1,
   },
   copyBtnText: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   codeBlock: {
-    borderRadius: BrandTheme.radius.sm,
+    borderRadius: 2,
     padding: 10,
     borderWidth: 1,
   },
   codeText: {
     fontFamily: BrandTheme.typography.monoFont,
-    fontSize: 11,
-    lineHeight: 17,
+    fontSize: 10.5,
+    lineHeight: 16,
   },
   statusBanner: {
-    padding: 10,
-    borderRadius: BrandTheme.radius.md,
+    padding: 8,
+    borderRadius: BrandTheme.radius.xs,
     borderWidth: 1,
     alignItems: 'center',
   },
   statusBannerText: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10,
+    fontWeight: '800',
   },
   actionBtn: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    paddingVertical: 12,
-    borderRadius: BrandTheme.radius.md,
+    paddingVertical: 11,
+    borderRadius: BrandTheme.radius.xs,
     marginTop: 2,
   },
   actionBtnDisabled: {
     opacity: 0.6,
   },
   actionBtnText: {
-    fontWeight: '700',
-    fontSize: 13,
+    fontFamily: BrandTheme.typography.monoFont,
+    fontWeight: '900',
+    fontSize: 11.5,
+    letterSpacing: 0.8,
   },
 });

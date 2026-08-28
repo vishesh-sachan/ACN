@@ -153,12 +153,12 @@ export default function HomeScreen() {
 
   const handleClearHistory = () => {
     Alert.alert(
-      'Clear Recorded Call Events',
-      'Are you sure you want to erase all call events stored in the local SQLite database? This cannot be undone.',
+      'Purge Signal Tape Database',
+      'This will erase all recorded call events from local device storage.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Clear All',
+          text: 'Purge Tape',
           style: 'destructive',
           onPress: async () => {
             await CallMonitorService.clearEventHistory();
@@ -176,7 +176,7 @@ export default function HomeScreen() {
   const hasWebhook = Boolean(webhookConfig.webhookUrl && webhookConfig.webhookUrl.startsWith('https://'));
 
   return (
-    <View style={[styles.safeArea, { backgroundColor: theme.background, paddingTop: Math.max(insets.top, 12) }]}>
+    <View style={[styles.chassis, { backgroundColor: theme.background, paddingTop: Math.max(insets.top, 12) }]}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
         backgroundColor={theme.background}
@@ -188,81 +188,51 @@ export default function HomeScreen() {
           <RefreshControl
             refreshing={isLoading}
             onRefresh={loadData}
-            tintColor={theme.primary}
-            colors={[theme.primary]}
+            tintColor={theme.accentOrange}
+            colors={[theme.accentOrange]}
           />
         }>
-        {/* Top Header: Brand + Theme Switcher + Setup Button */}
-        <View style={styles.header}>
+        {/* Hardware Brand Lockup Stencil */}
+        <View style={[styles.headerBay, { borderBottomColor: theme.borderStrong }]}>
           <View>
-            <View style={styles.brandRow}>
+            <View style={styles.brandTitleRow}>
               <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>ACN</Text>
-              <View
-                style={[
-                  styles.statusPill,
-                  {
-                    backgroundColor: isMonitoringActive
-                      ? theme.status.successBg
-                      : theme.status.warningBg,
-                    borderColor: isMonitoringActive
-                      ? theme.status.successBorder
-                      : theme.status.warningBorder,
-                  },
-                ]}>
-                <View
-                  style={[
-                    styles.pulseDot,
-                    {
-                      backgroundColor: isMonitoringActive
-                        ? theme.status.success
-                        : theme.status.warning,
-                    },
-                  ]}
-                />
-                <Text
-                  style={[
-                    styles.statusPillText,
-                    {
-                      color: isMonitoringActive
-                        ? theme.status.success
-                        : theme.status.warning,
-                    },
-                  ]}>
-                  {isMonitoringActive ? 'LIVE' : 'ATTENTION'}
+              <View style={[styles.revBadge, { backgroundColor: theme.surfaceSubdued, borderColor: theme.border }]}>
+                <Text style={[styles.revBadgeText, { color: theme.accentOrange }]}>
+                  {isMonitoringActive ? '● LIVE' : '○ STANDBY'}
                 </Text>
               </View>
             </View>
-            <Text style={[styles.brandSubtitle, { color: theme.textMuted }]}>
-              SIM Call Telemetry & Webhook Dispatcher
+            <Text style={[styles.modelCode, { color: theme.textMuted }]}>
+              UNIT-01 // TELEMETRY DISPATCHER
             </Text>
           </View>
 
-          <View style={styles.headerActions}>
-            {/* Theme Toggle Button */}
+          <View style={styles.headerControls}>
+            {/* Theme Dial */}
             <TouchableOpacity
-              style={[styles.iconBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+              activeOpacity={0.7}
+              style={[styles.dialBtn, { backgroundColor: theme.surface, borderColor: theme.borderStrong }]}
               onPress={toggleTheme}>
-              <Feather
-                name={isDark ? 'sun' : 'moon'}
-                size={14}
-                color={theme.textSecondary}
-              />
+              <Text style={[styles.dialText, { color: theme.textPrimary }]}>
+                {isDark ? 'NIT' : 'DAY'}
+              </Text>
             </TouchableOpacity>
 
-            {/* Setup Wizard Button */}
+            {/* Setup Trigger */}
             <TouchableOpacity
-              style={[styles.setupBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+              activeOpacity={0.7}
+              style={[styles.setupBtn, { backgroundColor: theme.surface, borderColor: theme.borderStrong }]}
               onPress={() => {
                 setSetupWizardStep(1);
                 setShowSetupWizard(true);
               }}>
-              <Feather name="sliders" size={13} color={theme.textSecondary} />
-              <Text style={[styles.setupBtnText, { color: theme.textSecondary }]}>Setup</Text>
+              <Text style={[styles.setupBtnText, { color: theme.textPrimary }]}>SETUP</Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Concept B: Apple Health-Style System Readiness Hero */}
+        {/* 1. Transmitter Console Module */}
         <SystemReadinessHero
           isEnabled={isMonitoringEnabled}
           isActive={isMonitoringActive}
@@ -276,10 +246,10 @@ export default function HomeScreen() {
           }}
         />
 
-        {/* 4-Grid KPI Metric Summary */}
+        {/* 2. Digital Counter Strip */}
         <MetricCards counts={syncCounts} missedCount={missedCount} />
 
-        {/* Recent Call Activity Feed (Top 5 + Clickable Header to All Calls) */}
+        {/* 3. Signal Log Tape (Top 5 + Link to Full Buffer) */}
         <CallEventList
           events={recentEvents}
           isLoading={isLoading}
@@ -320,81 +290,81 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  chassis: {
     flex: 1,
   },
   container: {
     flex: 1,
   },
   contentContainer: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     paddingBottom: 48,
   },
-  header: {
+  headerBay: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
-    marginTop: 4,
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    marginBottom: 10,
+    borderBottomWidth: 1,
   },
-  brandRow: {
+  brandTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
   brandTitle: {
-    fontSize: 22,
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 24,
     fontWeight: '900',
-    letterSpacing: -0.5,
+    letterSpacing: 1,
   },
-  statusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4.5,
-    paddingHorizontal: 7,
+  revBadge: {
+    paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: BrandTheme.radius.full,
+    borderRadius: BrandTheme.radius.xs,
     borderWidth: 1,
   },
-  pulseDot: {
-    width: 5.5,
-    height: 5.5,
-    borderRadius: BrandTheme.radius.full,
-  },
-  statusPillText: {
-    fontSize: 9,
+  revBadgeText: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9.5,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
-  brandSubtitle: {
-    fontSize: 11,
-    fontWeight: '500',
-    marginTop: 1,
+  modelCode: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    marginTop: 2,
   },
-  headerActions: {
+  headerControls: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  iconBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: BrandTheme.radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
+  dialBtn: {
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: BrandTheme.radius.xs,
     borderWidth: 1,
   },
+  dialText: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
   setupBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6.5,
-    borderRadius: BrandTheme.radius.md,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: BrandTheme.radius.xs,
     borderWidth: 1,
   },
   setupBtnText: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
   },
 });

@@ -13,90 +13,83 @@ interface CallEventItemProps {
 export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) => {
   const { theme } = useAppTheme();
 
-  const getEventBadge = (type: CallEventType) => {
+  const isSim2 = event.simSlot === 1;
+
+  const getEventTag = (type: CallEventType) => {
     switch (type) {
       case 'incoming_answered':
-        return { label: 'ANSWERED', color: theme.status.success, bg: theme.status.successBg, icon: 'arrow-down-left' as const };
+        return { label: 'RX // ANSWERED', color: theme.accentCyan, bg: theme.accentCyanBg, border: theme.accentCyanBorder };
       case 'incoming_missed':
-        return { label: 'MISSED', color: theme.status.warning, bg: theme.status.warningBg, icon: 'phone-missed' as const };
+        return { label: 'RX // MISSED', color: theme.accentOrange, bg: theme.accentOrangeBg, border: theme.accentOrangeBorder };
       case 'incoming_rejected':
-        return { label: 'REJECTED', color: theme.status.danger, bg: theme.status.dangerBg, icon: 'phone-off' as const };
-      case 'incoming_blocked':
-        return { label: 'BLOCKED', color: theme.textMuted, bg: theme.surfaceSubdued, icon: 'slash' as const };
+        return { label: 'RX // REJECTED', color: theme.status.danger, bg: theme.status.dangerBg, border: theme.status.dangerBorder };
       case 'outgoing_answered':
-        return { label: 'OUTGOING', color: theme.status.info, bg: theme.status.infoBg, icon: 'arrow-up-right' as const };
+        return { label: 'TX // ANSWERED', color: theme.textPrimary, bg: theme.surfaceSubdued, border: theme.borderStrong };
       case 'outgoing_cancelled':
-        return { label: 'CANCELLED', color: theme.textMuted, bg: theme.surfaceSubdued, icon: 'x' as const };
-      case 'outgoing_failed':
-        return { label: 'FAILED', color: theme.status.danger, bg: theme.status.dangerBg, icon: 'alert-triangle' as const };
+        return { label: 'TX // CANCELLED', color: theme.textMuted, bg: theme.surfaceSubdued, border: theme.borderSubtle };
       case 'outgoing':
-        return { label: 'OUTGOING', color: theme.status.info, bg: theme.status.infoBg, icon: 'arrow-up-right' as const };
+        return { label: 'TX // OUTBOUND', color: theme.textPrimary, bg: theme.surfaceSubdued, border: theme.borderStrong };
       default:
-        return { label: type.toUpperCase(), color: theme.textSecondary, bg: theme.surfaceSubdued, icon: 'phone' as const };
+        return { label: type.toUpperCase(), color: theme.textSecondary, bg: theme.surfaceSubdued, border: theme.borderSubtle };
     }
   };
 
-  const getSyncBadge = (status: string) => {
+  const getSyncTag = (status: string) => {
     switch (status) {
       case 'SYNCED':
-        return { label: 'SYNCED', color: theme.status.success, bg: theme.status.successBg };
+        return { label: 'SYNCED', color: theme.accentCyan };
       case 'SYNCING':
-        return { label: 'SYNCING...', color: theme.status.info, bg: theme.status.infoBg };
+        return { label: 'SENDING...', color: theme.textPrimary };
       case 'FAILED':
-        return { label: 'FAILED', color: theme.status.danger, bg: theme.status.dangerBg };
+        return { label: 'ERR // RETRY', color: theme.status.danger };
       case 'PENDING':
       default:
-        return { label: 'PENDING', color: theme.status.warning, bg: theme.status.warningBg };
+        return { label: 'BUFFERED', color: theme.accentOrange };
     }
   };
 
-  const formatDuration = (seconds: number) => {
-    if (seconds <= 0) return '0s';
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    if (m === 0) return `${s}s`;
-    return `${m}m ${s}s`;
+  const formatStopwatch = (seconds: number) => {
+    if (seconds <= 0) return '00:00:00';
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    const p = (n: number) => String(n).padStart(2, '0');
+    return hrs > 0 ? `${p(hrs)}:${p(mins)}:${p(secs)}` : `00:${p(mins)}:${p(secs)}`;
   };
 
-  const formatRelativeTime = (timestampIso: string) => {
+  const formatClock = (timestampIso: string) => {
     try {
-      const date = new Date(timestampIso);
-      const now = new Date();
-      const diffMs = now.getTime() - date.getTime();
-      const diffSec = Math.floor(diffMs / 1000);
-      if (diffSec < 60) return 'Just now';
-      const diffMin = Math.floor(diffSec / 60);
-      if (diffMin < 60) return `${diffMin}m ago`;
-      const diffHour = Math.floor(diffMin / 60);
-      if (diffHour < 24) return `${diffHour}h ago`;
-      const diffDay = Math.floor(diffHour / 24);
-      return `${diffDay}d ago`;
+      const d = new Date(timestampIso);
+      const hrs = String(d.getHours()).padStart(2, '0');
+      const mins = String(d.getMinutes()).padStart(2, '0');
+      const secs = String(d.getSeconds()).padStart(2, '0');
+      return `${hrs}:${mins}:${secs}`;
     } catch {
       return timestampIso;
     }
   };
 
-  const badge = getEventBadge(event.eventType);
-  const sync = getSyncBadge(event.syncStatus);
-  const isSim2 = event.simSlot === 1;
+  const tag = getEventTag(event.eventType);
+  const sync = getSyncTag(event.syncStatus);
 
   return (
     <TouchableOpacity
       activeOpacity={0.7}
       onPress={() => onPress?.(event)}
-      style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      style={[
+        styles.tapeStrip,
+        {
+          backgroundColor: theme.surface,
+          borderColor: theme.border,
+        },
+      ]}>
+      {/* Top Stencil Row */}
       <View style={styles.topRow}>
-        <View style={styles.leftPills}>
-          {/* Outcome Badge */}
-          <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-            <Feather name={badge.icon} size={11} color={badge.color} style={{ marginRight: 3 }} />
-            <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
-          </View>
-
-          {/* SIM slot pill with distinct Cyan/Teal vs Violet colors */}
+        <View style={styles.tagsGroup}>
+          {/* SIM Channel Badge */}
           <View
             style={[
-              styles.simPill,
+              styles.chBadge,
               {
                 backgroundColor: isSim2 ? theme.sim.sim2Bg : theme.sim.sim1Bg,
                 borderColor: isSim2 ? theme.sim.sim2Border : theme.sim.sim1Border,
@@ -104,38 +97,46 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
             ]}>
             <Text
               style={[
-                styles.simPillText,
+                styles.chBadgeText,
                 { color: isSim2 ? theme.sim.sim2 : theme.sim.sim1 },
               ]}>
-              {isSim2 ? 'SIM 2' : 'SIM 1'}
+              {isSim2 ? 'CH 02' : 'CH 01'}
             </Text>
+          </View>
+
+          {/* Event Direction Tag */}
+          <View
+            style={[
+              styles.eventTag,
+              {
+                backgroundColor: tag.bg,
+                borderColor: tag.border,
+              },
+            ]}>
+            <Text style={[styles.eventTagText, { color: tag.color }]}>{tag.label}</Text>
           </View>
         </View>
 
-        {/* Sync Status Badge */}
-        <View style={[styles.syncBadge, { backgroundColor: sync.bg }]}>
-          <Text style={[styles.syncBadgeText, { color: sync.color }]}>{sync.label}</Text>
-        </View>
+        {/* Sync Status Code */}
+        <Text style={[styles.syncStatusText, { color: sync.color }]}>{sync.label}</Text>
       </View>
 
-      {/* Main Caller Number & Duration Row */}
+      {/* Main Caller Number & Stopwatch */}
       <View style={styles.mainRow}>
         <Text style={[styles.phoneNumber, { color: theme.textPrimary }]}>{event.phoneNumber}</Text>
-        <Text style={[styles.durationText, { color: theme.textSecondary }]}>
-          {formatDuration(event.durationSeconds)}
+        <Text style={[styles.stopwatchText, { color: theme.textSecondary }]}>
+          {formatStopwatch(event.durationSeconds)}
         </Text>
       </View>
 
-      {/* Footer Timestamp & Meta */}
-      <View style={styles.bottomRow}>
-        <Text style={[styles.timeText, { color: theme.textMuted }]}>
-          {formatRelativeTime(event.timestamp)}
+      {/* Footer Log Stencil */}
+      <View style={styles.footerRow}>
+        <Text style={[styles.timestampText, { color: theme.textMuted }]}>
+          LOG // {formatClock(event.timestamp)}
         </Text>
         <View style={styles.footerRight}>
-          <Text style={[styles.exactTimeText, { color: theme.textMuted }]}>
-            {new Date(event.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-          </Text>
-          <Feather name="chevron-right" size={13} color={theme.textMuted} />
+          <Text style={[styles.inspectHint, { color: theme.textMuted }]}>INSPECT</Text>
+          <Feather name="chevron-right" size={12} color={theme.textMuted} />
         </View>
       </View>
     </TouchableOpacity>
@@ -143,90 +144,94 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
 };
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: BrandTheme.radius.md,
-    padding: 13,
-    marginBottom: 8,
+  tapeStrip: {
+    borderRadius: BrandTheme.radius.xs,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 7,
     borderWidth: 1,
   },
   topRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 7,
+    justifyContent: 'space-between',
+    marginBottom: 6,
   },
-  leftPills: {
+  tagsGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: BrandTheme.radius.full,
-  },
-  badgeText: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
-  simPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: BrandTheme.radius.sm,
+  chBadge: {
+    paddingHorizontal: 5,
+    paddingVertical: 1.5,
+    borderRadius: 2,
     borderWidth: 1,
   },
-  simPillText: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    letterSpacing: 0.4,
-  },
-  syncBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: BrandTheme.radius.sm,
-  },
-  syncBadgeText: {
-    fontSize: 9.5,
+  chBadgeText: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
+  eventTag: {
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 2,
+    borderWidth: 1,
+  },
+  eventTagText: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 8.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  syncStatusText: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
   mainRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 5,
+    justifyContent: 'space-between',
+    marginBottom: 4,
   },
   phoneNumber: {
+    fontFamily: BrandTheme.typography.monoFont,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '900',
+    letterSpacing: 0.6,
     fontVariant: ['tabular-nums'],
-    letterSpacing: 0.2,
   },
-  durationText: {
+  stopwatchText: {
+    fontFamily: BrandTheme.typography.monoFont,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
+    letterSpacing: 0.5,
     fontVariant: ['tabular-nums'],
   },
-  bottomRow: {
+  footerRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  timeText: {
-    fontSize: 11,
-    fontWeight: '500',
+  timestampText: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 9.5,
+    fontWeight: '700',
+    letterSpacing: 0.4,
   },
   footerRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
   },
-  exactTimeText: {
-    fontSize: 11,
-    fontWeight: '500',
-    fontVariant: ['tabular-nums'],
+  inspectHint: {
+    fontFamily: BrandTheme.typography.monoFont,
+    fontSize: 8.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
 });
