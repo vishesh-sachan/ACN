@@ -4,6 +4,13 @@ function withAcnPermissions(config) {
   return withAndroidManifest(config, async (config) => {
     const androidManifest = config.modResults.manifest;
 
+    if (!androidManifest.$) {
+      androidManifest.$ = {};
+    }
+    if (!androidManifest.$['xmlns:tools']) {
+      androidManifest.$['xmlns:tools'] = 'http://schemas.android.com/tools';
+    }
+
     if (!androidManifest['uses-permission']) {
       androidManifest['uses-permission'] = [];
     }
