@@ -16,6 +16,7 @@ class PreferencesManager private constructor(context: Context) {
         private const val KEY_WEBHOOK_URL = "webhook_url"
         private const val KEY_AUTH_TOKEN = "auth_token"
         private const val KEY_MONITORING_ENABLED = "monitoring_enabled"
+        private const val KEY_MONITORED_SIM = "monitored_sim" // "ALL", "SIM_1", "SIM_2"
         private const val KEY_LAST_SUCCESSFUL_SYNC = "last_successful_sync"
         private const val KEY_LAST_FAILED_SYNC = "last_failed_sync"
         private const val KEY_LAST_SYNC_ERROR = "last_sync_error"
@@ -42,6 +43,10 @@ class PreferencesManager private constructor(context: Context) {
         get() = prefs.getBoolean(KEY_MONITORING_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_MONITORING_ENABLED, value).apply()
 
+    var monitoredSim: String
+        get() = prefs.getString(KEY_MONITORED_SIM, "ALL") ?: "ALL"
+        set(value) = prefs.edit().putString(KEY_MONITORED_SIM, value).apply()
+
     var lastSuccessfulSync: Long?
         get() {
             val v = prefs.getLong(KEY_LAST_SUCCESSFUL_SYNC, -1L)
@@ -65,6 +70,7 @@ class PreferencesManager private constructor(context: Context) {
             "webhookUrl" to webhookUrl,
             "authToken" to authToken,
             "isMonitoringEnabled" to isMonitoringEnabled,
+            "monitoredSim" to monitoredSim,
             "lastSuccessfulSync" to lastSuccessfulSync,
             "lastFailedSync" to lastFailedSync,
             "lastSyncError" to lastSyncError

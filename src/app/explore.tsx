@@ -58,6 +58,7 @@ export default function SettingsScreen() {
   const handleSelectSim = async (sim: MonitoredSimSetting) => {
     setMonitoredSim(sim);
     await SettingsStorage.saveMonitoredSim(sim);
+    await CallMonitorService.setMonitoredSim(sim);
     setActionMessage(
       sim === 'ALL'
         ? '✓ Monitoring Both SIM cards'
@@ -199,50 +200,52 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* 2. Monitored SIMs Selector (Seamless Segmented Selector) */}
-        <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={styles.cardHeader}>
-            <Feather name="credit-card" size={13} color={theme.textMuted} />
-            <Text style={[styles.cardSectionTitle, { color: theme.textMuted }]}>MONITORED SIM CARDS</Text>
-          </View>
+        {/* 2. Monitored SIMs Selector (Visible ONLY on Multi-SIM devices with 2+ active SIMs) */}
+        {(diagnostics?.activeSimCount ?? 1) >= 2 && (
+          <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <View style={styles.cardHeader}>
+              <Feather name="credit-card" size={13} color={theme.textMuted} />
+              <Text style={[styles.cardSectionTitle, { color: theme.textMuted }]}>MONITORED SIM CARDS</Text>
+            </View>
 
-          <View style={[styles.segmentContainer, { backgroundColor: theme.surfaceSubdued }]}>
-            {simOptions.map((opt) => {
-              const isSelected = monitoredSim === opt.key;
-              return (
-                <TouchableOpacity
-                  key={opt.key}
-                  style={[
-                    styles.segmentBtn,
-                    isSelected && [
-                      styles.segmentBtnActive,
-                      { backgroundColor: theme.surface },
-                    ],
-                  ]}
-                  onPress={() => handleSelectSim(opt.key)}>
-                  {opt.dotColor && (
-                    <View style={[styles.colorDot, { backgroundColor: opt.dotColor }]} />
-                  )}
-                  <Text
+            <View style={[styles.segmentContainer, { backgroundColor: theme.surfaceSubdued }]}>
+              {simOptions.map((opt) => {
+                const isSelected = monitoredSim === opt.key;
+                return (
+                  <TouchableOpacity
+                    key={opt.key}
                     style={[
-                      styles.segmentText,
-                      { color: isSelected ? theme.textPrimary : theme.textMuted },
-                    ]}>
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+                      styles.segmentBtn,
+                      isSelected && [
+                        styles.segmentBtnActive,
+                        { backgroundColor: theme.surface },
+                      ],
+                    ]}
+                    onPress={() => handleSelectSim(opt.key)}>
+                    {opt.dotColor && (
+                      <View style={[styles.colorDot, { backgroundColor: opt.dotColor }]} />
+                    )}
+                    <Text
+                      style={[
+                        styles.segmentText,
+                        { color: isSelected ? theme.textPrimary : theme.textMuted },
+                      ]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
 
-          <Text style={[styles.infoExplanation, { color: theme.textMuted }]}>
-            {monitoredSim === 'ALL'
-              ? 'Monitoring calls across Both SIM card slots.'
-              : monitoredSim === 'SIM_1'
-              ? 'Calls on SIM 2 are ignored and will not be logged or sent.'
-              : 'Calls on SIM 1 are ignored and will not be logged or sent.'}
-          </Text>
-        </View>
+            <Text style={[styles.infoExplanation, { color: theme.textMuted }]}>
+              {monitoredSim === 'ALL'
+                ? 'Monitoring calls across Both SIM card slots.'
+                : monitoredSim === 'SIM_1'
+                ? 'Calls on SIM 2 are ignored and will not be logged or sent.'
+                : 'Calls on SIM 1 are ignored and will not be logged or sent.'}
+            </Text>
+          </View>
+        )}
 
         {/* 3. Appearance (Seamless Segmented Selector) */}
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>

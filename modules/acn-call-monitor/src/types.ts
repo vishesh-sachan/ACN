@@ -79,6 +79,7 @@ export interface DiagnosticsData {
   brand: string;
   isMonitoringActive: boolean;
   isMonitoringEnabled: boolean;
+  activeSimCount?: number;
   permissions: PermissionsStatus;
   batteryOptimization: {
     isIgnored: boolean;

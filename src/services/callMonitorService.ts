@@ -9,6 +9,8 @@ import {
   getPermissionsStatus as nativeGetPermissionsStatus,
   getWebhookConfig as nativeGetWebhookConfig,
   saveWebhookConfig as nativeSaveWebhookConfig,
+  setMonitoredSim as nativeSetMonitoredSim,
+  getMonitoredSim as nativeGetMonitoredSim,
   testWebhook as nativeTestWebhook,
   verifyWebhookHandshake as nativeVerifyWebhookHandshake,
   getRecentEvents as nativeGetRecentEvents,
@@ -116,6 +118,29 @@ export class CallMonitorService {
     } catch (e) {
       console.warn('saveWebhookConfig error:', e);
       return false;
+    }
+  }
+
+  static async setMonitoredSim(simSetting: string): Promise<boolean> {
+    try {
+      if (typeof nativeSetMonitoredSim === 'function') {
+        return await nativeSetMonitoredSim(simSetting);
+      }
+      return true;
+    } catch (e) {
+      console.warn('setMonitoredSim error:', e);
+      return false;
+    }
+  }
+
+  static async getMonitoredSim(): Promise<string> {
+    try {
+      if (typeof nativeGetMonitoredSim === 'function') {
+        return await nativeGetMonitoredSim();
+      }
+      return 'ALL';
+    } catch {
+      return 'ALL';
     }
   }
 

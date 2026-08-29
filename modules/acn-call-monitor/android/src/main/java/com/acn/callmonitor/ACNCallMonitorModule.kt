@@ -94,6 +94,17 @@ class ACNCallMonitorModule : Module() {
             true
         }
 
+        AsyncFunction("setMonitoredSim") { simSetting: String ->
+            val prefs = PreferencesManager.getInstance(context)
+            prefs.monitoredSim = simSetting
+            true
+        }
+
+        AsyncFunction("getMonitoredSim") {
+            val prefs = PreferencesManager.getInstance(context)
+            prefs.monitoredSim
+        }
+
         AsyncFunction("testWebhook") { webhookUrl: String, authToken: String? ->
             val syncManager = WebhookSyncManager.getInstance(context)
             syncManager.testWebhook(webhookUrl, authToken)

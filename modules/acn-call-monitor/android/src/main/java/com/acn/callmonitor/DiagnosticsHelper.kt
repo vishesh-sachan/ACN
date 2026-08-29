@@ -72,6 +72,7 @@ object DiagnosticsHelper {
             "manufacturer" to Build.MANUFACTURER,
             "model" to Build.MODEL,
             "brand" to Build.BRAND,
+            "activeSimCount" to SimInfoHelper.getActiveSimCount(appContext),
             "isMonitoringActive" to (prefs.isMonitoringEnabled && hasPhoneState && hasCallLog),
             "isMonitoringEnabled" to prefs.isMonitoringEnabled,
             "permissions" to perms,

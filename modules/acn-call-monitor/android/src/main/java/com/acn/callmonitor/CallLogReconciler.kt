@@ -259,6 +259,16 @@ class CallLogReconciler(private val context: Context) {
             phoneAccountId = matchedPhoneAccountId
         )
 
+        // Native SIM Slot Filter Rule:
+        // "SIM_1" -> Only process calls on SIM 1 (slotIndex 0). Discard SIM 2 (slotIndex 1).
+        // "SIM_2" -> Only process calls on SIM 2 (slotIndex 1). Discard SIM 1 (slotIndex 0).
+        val monitoredSimSetting = prefs.monitoredSim
+        if (monitoredSimSetting == "SIM_1" && simDetails.slotIndex != 0) {
+            return@withContext
+        } else if (monitoredSimSetting == "SIM_2" && simDetails.slotIndex != 1) {
+            return@withContext
+        }
+
         val callEvent = CallEvent(
             eventId = UUID.randomUUID().toString(),
             eventType = eventType,

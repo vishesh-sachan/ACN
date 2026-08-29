@@ -20,6 +20,26 @@ data class SimDetails(
 object SimInfoHelper {
 
     /**
+     * Returns the count of actively inserted SIM subscriptions.
+     */
+    fun getActiveSimCount(context: Context): Int {
+        val hasPhoneState = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_PHONE_STATE
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (!hasPhoneState) return 1
+
+        val subManager = context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as? SubscriptionManager
+        return try {
+            val list = subManager?.activeSubscriptionInfoList
+            if (!list.isNullOrEmpty()) list.size else 1
+        } catch (e: Exception) {
+            1
+        }
+    }
+
+    /**
      * Resolves SIM card details given a slotId, subscriptionId, or phoneAccount handle.
      */
     fun resolveSimDetails(

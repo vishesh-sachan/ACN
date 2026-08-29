@@ -46,6 +46,14 @@ export async function saveWebhookConfig(
   return await ACNCallMonitorModule.saveWebhookConfig(webhookUrl, authToken);
 }
 
+export async function setMonitoredSim(simSetting: string): Promise<boolean> {
+  return await ACNCallMonitorModule.setMonitoredSim(simSetting);
+}
+
+export async function getMonitoredSim(): Promise<string> {
+  return await ACNCallMonitorModule.getMonitoredSim();
+}
+
 export async function testWebhook(
   webhookUrl: string,
   authToken?: string | null
