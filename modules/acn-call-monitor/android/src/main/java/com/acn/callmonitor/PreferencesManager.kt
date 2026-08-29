@@ -87,7 +87,7 @@ class PreferencesManager private constructor(context: Context) {
         set(value) = prefs.edit().putLong(KEY_LAST_LICENSE_CHECK, value ?: -1L).apply()
 
     var licenseServerUrl: String
-        get() = prefs.getString(KEY_LICENSE_SERVER_URL, "https://acn.vishesh.org") ?: "https://acn.vishesh.org"
+        get() = prefs.getString(KEY_LICENSE_SERVER_URL, "https://acn.nytkode.com") ?: "https://acn.nytkode.com"
         set(value) = prefs.edit().putString(KEY_LICENSE_SERVER_URL, value?.trim()).apply()
 
     val deviceId: String

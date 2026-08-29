@@ -8,6 +8,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Linking,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -563,6 +564,34 @@ export default function SettingsScreen() {
             onPress={handleClearHistory}>
             <Feather name="trash-2" size={13} color={theme.status.danger} />
             <Text style={[styles.dangerBtnText, { color: theme.status.danger }]}>Clear Local History</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* 9. Legal & Policies */}
+        <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View style={styles.cardHeader}>
+            <Feather name="file-text" size={13} color={theme.textMuted} />
+            <Text style={[styles.cardSectionTitle, { color: theme.textMuted }]}>LEGAL & POLICIES</Text>
+          </View>
+
+          <TouchableOpacity
+            style={[styles.actionRowBtn, { borderTopWidth: 0 }]}
+            onPress={() => Linking.openURL('https://acn.nytkode.com/privacy').catch(() => {})}
+          >
+            <Text style={[styles.actionRowText, { color: theme.textPrimary }]}>
+              Privacy Policy & Zero-Audio Warranty
+            </Text>
+            <Feather name="external-link" size={13} color={theme.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionRowBtn, { borderTopColor: theme.borderSubtle }]}
+            onPress={() => Linking.openURL('https://acn.nytkode.com/terms').catch(() => {})}
+          >
+            <Text style={[styles.actionRowText, { color: theme.textPrimary }]}>
+              Terms of Service & Compliance
+            </Text>
+            <Feather name="external-link" size={13} color={theme.textMuted} />
           </TouchableOpacity>
         </View>
 

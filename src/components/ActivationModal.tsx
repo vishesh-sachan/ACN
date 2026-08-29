@@ -56,7 +56,7 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
   };
 
   const handleGetFreeKey = () => {
-    Linking.openURL('https://acn.vishesh.org/portal').catch(() => {});
+    Linking.openURL('https://acn.nytkode.com/portal').catch(() => {});
   };
 
   return (

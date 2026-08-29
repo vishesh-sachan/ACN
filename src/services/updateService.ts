@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import type { AppUpdateInfo } from 'acn-call-monitor';
 
 const CURRENT_VERSION = '1.0.0';
-const DEFAULT_UPDATE_SERVER = 'https://acn.vishesh.org';
+const DEFAULT_UPDATE_SERVER = 'https://acn.nytkode.com';
 
 export class UpdateService {
   static async checkForUpdates(serverUrl: string = DEFAULT_UPDATE_SERVER): Promise<AppUpdateInfo | null> {

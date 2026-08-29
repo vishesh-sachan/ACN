@@ -6,6 +6,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  Linking,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useAppTheme } from '@/context/ThemeContext';
@@ -118,6 +119,21 @@ export const LegalConsentModal: React.FC<LegalConsentModalProps> = ({
             </View>
           </ScrollView>
 
+          {/* Privacy & Terms Links */}
+          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10, marginVertical: 4 }}>
+            <TouchableOpacity onPress={() => Linking.openURL('https://acn.nytkode.com/privacy').catch(() => {})}>
+              <Text style={{ fontSize: 12, color: theme.primary, textDecorationLine: 'underline' }}>
+                Privacy Policy ↗
+              </Text>
+            </TouchableOpacity>
+            <Text style={{ fontSize: 12, color: theme.textMuted }}>•</Text>
+            <TouchableOpacity onPress={() => Linking.openURL('https://acn.nytkode.com/terms').catch(() => {})}>
+              <Text style={{ fontSize: 12, color: theme.primary, textDecorationLine: 'underline' }}>
+                Terms of Service ↗
+              </Text>
+            </TouchableOpacity>
+          </View>
+
           {/* Consent Checkbox */}
           <TouchableOpacity
             style={styles.checkboxRow}
@@ -136,7 +152,7 @@ export const LegalConsentModal: React.FC<LegalConsentModalProps> = ({
               {isChecked && <Feather name="check" size={14} color="#07090E" />}
             </View>
             <Text style={[styles.checkboxLabel, { color: theme.textSecondary }]}>
-              I have read, understand, and agree to the Data Processing Terms.
+              I have read and agree to the Privacy Policy and Terms.
             </Text>
           </TouchableOpacity>
 
