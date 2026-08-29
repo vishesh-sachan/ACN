@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ScrollView,
   Linking,
+  BackHandler,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useAppTheme } from '@/context/ThemeContext';
@@ -29,6 +30,10 @@ export const LegalConsentModal: React.FC<LegalConsentModalProps> = ({
       animationType="fade"
       transparent
       statusBarTranslucent
+      onRequestClose={() => {
+        // Legal consent is mandatory. Pressing back exits the app.
+        BackHandler.exitApp();
+      }}
     >
       <View style={styles.overlay}>
         <View

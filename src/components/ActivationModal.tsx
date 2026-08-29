@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Linking,
+  BackHandler,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useAppTheme } from '@/context/ThemeContext';
@@ -65,6 +66,14 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
       animationType="fade"
       transparent
       statusBarTranslucent
+      onRequestClose={() => {
+        if (canDismiss) {
+          onDismiss?.();
+        } else {
+          // Activation is mandatory on first setup. Pressing back exits the app.
+          BackHandler.exitApp();
+        }
+      }}
     >
       <View style={styles.overlay}>
         <View
