@@ -6,16 +6,17 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 class ACNCallMonitorModule : Module() {
 
     private val moduleScope = CoroutineScope(Dispatchers.Main)
 
+    private val context: Context
+        get() = appContext.reactContext ?: throw IllegalStateException("React Application Context is null")
+
     override fun definition() = ModuleDefinition {
         Name("ACNCallMonitor")
-
-        val context: Context
-            get() = appContext.reactContext ?: throw IllegalStateException("React Application Context is null")
 
         Events("onCallEvent", "onSyncStatusChanged")
 
@@ -121,7 +122,9 @@ class ACNCallMonitorModule : Module() {
 
         // Licensing Methods
         AsyncFunction("activateLicense") { key: String ->
-            val result = LicenseManager.activateLicense(context, key)
+            val result = runBlocking(Dispatchers.IO) {
+                LicenseManager.activateLicense(context, key)
+            }
             mapOf(
                 "success" to result.success,
                 "status" to result.status,
@@ -150,7 +153,9 @@ class ACNCallMonitorModule : Module() {
         }
 
         AsyncFunction("syncLicenseHeartbeat") {
-            LicenseManager.syncHeartbeat(context)
+            runBlocking(Dispatchers.IO) {
+                LicenseManager.syncHeartbeat(context)
+            }
         }
 
         AsyncFunction("getDeviceId") {

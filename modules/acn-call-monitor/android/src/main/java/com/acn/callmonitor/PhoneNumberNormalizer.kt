@@ -65,9 +65,6 @@ object PhoneNumberNormalizer {
             if (INDIAN_10_DIGIT_PATTERN.matcher(potential10).matches()) {
                 return "+91$potential10"
             }
-            return "+$cleaned"
-        }
-
         // Fallback for general numbers
         return if (cleaned.startsWith("+")) cleaned else cleaned
     }
@@ -75,5 +72,22 @@ object PhoneNumberNormalizer {
     fun isUnknownOrPrivate(number: String): Boolean {
         val upper = number.uppercase()
         return upper == "UNKNOWN" || upper == "PRIVATE" || upper == "RESTRICTED"
+    }
+
+    fun areEqual(number1: String?, number2: String?): Boolean {
+        if (number1.isNullOrBlank() || number2.isNullOrBlank()) {
+            return false
+        }
+        val n1 = normalize(number1)
+        val n2 = normalize(number2)
+        if (n1 == n2) return true
+
+        // Compare last 10 digits if numbers are long enough
+        val digits1 = n1.filter { it.isDigit() }
+        val digits2 = n2.filter { it.isDigit() }
+        if (digits1.length >= 10 && digits2.length >= 10) {
+            return digits1.takeLast(10) == digits2.takeLast(10)
+        }
+        return false
     }
 }

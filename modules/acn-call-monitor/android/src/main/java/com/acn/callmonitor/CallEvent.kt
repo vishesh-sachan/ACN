@@ -76,6 +76,23 @@ data class CallEvent(
                 source = json.optString("source", "android")
             )
         }
+
+        fun createTestEvent(): CallEvent {
+            return CallEvent(
+                eventId = UUID.randomUUID().toString(),
+                eventType = "incoming_answered",
+                direction = "inbound",
+                phoneNumber = "+18005550199",
+                remotePhoneNumber = "+18005550199",
+                monitoredPhoneNumber = "+18005550100",
+                timestamp = formatIso8601(System.currentTimeMillis()),
+                durationSeconds = 42,
+                simSlot = 0,
+                simCarrier = "ACN Network",
+                simDisplayName = "SIM 1",
+                source = "android_test"
+            )
+        }
     }
 }
 
