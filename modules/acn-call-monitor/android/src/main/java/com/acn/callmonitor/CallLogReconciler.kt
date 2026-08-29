@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Collections
 import java.util.UUID
 
 class CallLogReconciler(private val context: Context) {
@@ -20,154 +21,241 @@ class CallLogReconciler(private val context: Context) {
     private val prefs = PreferencesManager.getInstance(context)
     private val scope = CoroutineScope(Dispatchers.IO)
 
+    companion object {
+        // Track recently reconciled CallLog IDs to avoid duplicates between poller & content observer
+        private val processedCallLogIds = Collections.synchronizedSet(LinkedHashSet<Long>())
+        private const val MAX_PROCESSED_IDS = 100
+    }
+
     /**
-     * Schedules asynchronous reconciliation with Android's Call Log.
+     * Schedules progressive multi-pass asynchronous reconciliation with Android's Call Log.
      */
-    fun reconcileCallSession(session: CallSession, delayMs: Long = 1000L) {
+    fun reconcileCallSession(session: CallSession, initialDelayMs: Long = 800L) {
         scope.launch {
-            if (delayMs > 0) {
-                delay(delayMs)
+            // Progressive retry passes: 800ms -> 1800ms -> 3200ms -> 4800ms
+            val retryDelays = longArrayOf(initialDelayMs, 1000L, 1400L, 1600L)
+            var matched = false
+
+            for (delayMs in retryDelays) {
+                if (delayMs > 0) {
+                    delay(delayMs)
+                }
+
+                matched = tryQueryCallLog(session)
+                if (matched) {
+                    break
+                }
             }
-            reconcileInternal(session)
+
+            // Fallback: If CallLog was not written by OEM even after 5s, synthesize from in-memory session
+            if (!matched) {
+                synthesizeSessionFallback(session)
+            }
         }
     }
 
-    private suspend fun reconcileInternal(session: CallSession) = withContext(Dispatchers.IO) {
+    /**
+     * Attempts a single query pass against CallLog.Calls matching the given session.
+     */
+    private suspend fun tryQueryCallLog(session: CallSession): Boolean = withContext(Dispatchers.IO) {
+        val hasCallLogPermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_CALL_LOG
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (!hasCallLogPermission) {
+            return@withContext false
+        }
+
+        var logMatched = false
         var eventType = "unknown"
         var direction = session.direction
         var rawNumber = session.phoneNumber
         var durationSeconds = session.calculateDurationSeconds()
         var timestampEpoch = session.startedAt
         var matchedPhoneAccountId: String? = null
+        var matchedCallId: Long = -1L
 
-        val hasCallLogPermission = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.READ_CALL_LOG
-        ) == PackageManager.PERMISSION_GRANTED
+        try {
+            val projection = arrayOf(
+                CallLog.Calls._ID,
+                CallLog.Calls.NUMBER,
+                CallLog.Calls.DATE,
+                CallLog.Calls.DURATION,
+                CallLog.Calls.TYPE,
+                CallLog.Calls.PHONE_ACCOUNT_ID
+            )
 
-        var logMatched = false
+            // Look up to 20 most recent entries in descending order
+            val sortOrder = "${CallLog.Calls.DATE} DESC"
+            val cursor: Cursor? = context.contentResolver.query(
+                CallLog.Calls.CONTENT_URI,
+                projection,
+                null,
+                null,
+                sortOrder
+            )
 
-        if (hasCallLogPermission) {
-            try {
-                val projection = arrayOf(
-                    CallLog.Calls._ID,
-                    CallLog.Calls.NUMBER,
-                    CallLog.Calls.DATE,
-                    CallLog.Calls.DURATION,
-                    CallLog.Calls.TYPE,
-                    CallLog.Calls.PHONE_ACCOUNT_ID
-                )
+            cursor?.use {
+                var count = 0
+                while (it.moveToNext() && count < 20) {
+                    count++
+                    val callId = it.getLong(it.getColumnIndexOrThrow(CallLog.Calls._ID))
+                    val number = it.getString(it.getColumnIndexOrThrow(CallLog.Calls.NUMBER))
+                    val callStartDate = it.getLong(it.getColumnIndexOrThrow(CallLog.Calls.DATE))
+                    val duration = it.getLong(it.getColumnIndexOrThrow(CallLog.Calls.DURATION)).toInt()
+                    val type = it.getInt(it.getColumnIndexOrThrow(CallLog.Calls.TYPE))
+                    val phoneAccountIdx = it.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
+                    val phoneAccountId = if (phoneAccountIdx >= 0) it.getString(phoneAccountIdx) else null
 
-                val sortOrder = "${CallLog.Calls.DATE} DESC"
-                val cursor: Cursor? = context.contentResolver.query(
-                    CallLog.Calls.CONTENT_URI,
-                    projection,
-                    null,
-                    null,
-                    sortOrder
-                )
+                    if (processedCallLogIds.contains(callId)) {
+                        continue
+                    }
 
-                cursor?.use {
-                    var count = 0
-                    while (it.moveToNext() && count < 10) {
-                        count++
-                        val number = it.getString(it.getColumnIndexOrThrow(CallLog.Calls.NUMBER))
-                        val date = it.getLong(it.getColumnIndexOrThrow(CallLog.Calls.DATE))
-                        val duration = it.getLong(it.getColumnIndexOrThrow(CallLog.Calls.DURATION)).toInt()
-                        val type = it.getInt(it.getColumnIndexOrThrow(CallLog.Calls.TYPE))
-                        val phoneAccountIdx = it.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
-                        val phoneAccountId = if (phoneAccountIdx >= 0) it.getString(phoneAccountIdx) else null
+                    // MATCHING LOGIC:
+                    // 1. Start-time match: callStartDate vs session.startedAt (within 60s)
+                    val startDiff = Math.abs(callStartDate - session.startedAt)
+                    val startMatches = startDiff <= 60_000L
 
-                        // Match window: within 45 seconds of session startedAt or endedAt
-                        val refTime = session.endedAt ?: session.startedAt
-                        val diff = Math.abs(date - refTime)
-                        if (diff < 45_000L) {
-                            logMatched = true
-                            if (!number.isNullOrBlank()) {
-                                rawNumber = number
-                            }
-                            durationSeconds = duration
-                            timestampEpoch = date
-                            matchedPhoneAccountId = phoneAccountId
+                    // 2. End-time match: (callStartDate + duration) vs session.endedAt (within 45s)
+                    val callEndDate = callStartDate + (duration * 1000L)
+                    val sessionEndTime = session.endedAt ?: (session.startedAt + (session.calculateDurationSeconds() * 1000L))
+                    val endDiff = Math.abs(callEndDate - sessionEndTime)
+                    val endMatches = endDiff <= 45_000L
 
-                            when (type) {
-                                CallLog.Calls.INCOMING_TYPE -> {
-                                    direction = "inbound"
-                                    eventType = "incoming_answered"
-                                }
-                                CallLog.Calls.OUTGOING_TYPE -> {
-                                    direction = "outbound"
-                                    eventType = if (durationSeconds > 0) "outgoing_answered" else "outgoing_cancelled"
-                                }
-                                CallLog.Calls.MISSED_TYPE -> {
-                                    direction = "inbound"
-                                    eventType = "incoming_missed"
-                                    durationSeconds = 0
-                                }
-                                CallLog.Calls.VOICEMAIL_TYPE -> {
-                                    direction = "inbound"
-                                    eventType = "incoming_missed"
-                                }
-                                CallLog.Calls.REJECTED_TYPE -> {
-                                    direction = "inbound"
-                                    eventType = "incoming_rejected"
-                                    durationSeconds = 0
-                                }
-                                CallLog.Calls.BLOCKED_TYPE -> {
-                                    direction = "inbound"
-                                    eventType = "incoming_rejected"
-                                    durationSeconds = 0
-                                }
-                                CallLog.Calls.ANSWERED_EXTERNALLY_TYPE -> {
-                                    direction = "inbound"
-                                    eventType = "incoming_answered"
-                                }
-                                else -> {
-                                    // Fallback to session deduced type
-                                }
-                            }
-                            break
+                    // 3. Range containment: callStartDate is between (startedAt - 30s) and (endedAt + 10s)
+                    val rangeMatches = callStartDate in (session.startedAt - 30_000L)..(sessionEndTime + 10_000L)
+
+                    // 4. Phone number hint check
+                    val numberMatches = if (!session.phoneNumber.isNullOrBlank() && !number.isNullOrBlank()) {
+                        PhoneNumberNormalizer.areEqual(number, session.phoneNumber)
+                    } else {
+                        true
+                    }
+
+                    if ((startMatches || endMatches || rangeMatches) && numberMatches) {
+                        logMatched = true
+                        matchedCallId = callId
+                        if (!number.isNullOrBlank()) {
+                            rawNumber = number
                         }
+                        durationSeconds = duration
+                        timestampEpoch = callStartDate
+                        matchedPhoneAccountId = phoneAccountId
+
+                        when (type) {
+                            CallLog.Calls.INCOMING_TYPE -> {
+                                direction = "inbound"
+                                eventType = "incoming_answered"
+                            }
+                            CallLog.Calls.OUTGOING_TYPE -> {
+                                direction = "outbound"
+                                eventType = if (durationSeconds > 0) "outgoing_answered" else "outgoing_cancelled"
+                            }
+                            CallLog.Calls.MISSED_TYPE -> {
+                                direction = "inbound"
+                                eventType = "incoming_missed"
+                                durationSeconds = 0
+                            }
+                            CallLog.Calls.VOICEMAIL_TYPE -> {
+                                direction = "inbound"
+                                eventType = "incoming_missed"
+                            }
+                            CallLog.Calls.REJECTED_TYPE -> {
+                                direction = "inbound"
+                                eventType = "incoming_rejected"
+                                durationSeconds = 0
+                            }
+                            CallLog.Calls.BLOCKED_TYPE -> {
+                                direction = "inbound"
+                                eventType = "incoming_rejected"
+                                durationSeconds = 0
+                            }
+                            CallLog.Calls.ANSWERED_EXTERNALLY_TYPE -> {
+                                direction = "inbound"
+                                eventType = "incoming_answered"
+                            }
+                            else -> {
+                                // Default fallback
+                                direction = session.direction
+                                eventType = if (session.wasOffHook) "${direction}_answered" else "${direction}_missed"
+                            }
+                        }
+                        break
                     }
                 }
-            } catch (e: Exception) {
-                // CallLog query fallback
             }
+        } catch (e: Exception) {
+            // Log query error fallback
         }
 
-        // Fallback to session state machine if call log was not matched
-        if (!logMatched || eventType == "unknown") {
-            if (session.direction == "inbound") {
-                direction = "inbound"
-                eventType = if (session.wasOffHook) {
-                    "incoming_answered"
-                } else if (session.wasRinging) {
-                    "incoming_missed"
-                } else {
-                    "incoming"
-                }
-            } else {
-                direction = "outbound"
-                eventType = if (session.wasOffHook) {
-                    "outgoing_answered"
-                } else {
-                    "outgoing_cancelled"
-                }
-            }
+        if (logMatched && matchedCallId != -1L) {
+            markCallLogIdProcessed(matchedCallId)
+            emitCallEvent(
+                eventType = eventType,
+                direction = direction,
+                rawNumber = rawNumber,
+                durationSeconds = durationSeconds,
+                timestampEpoch = timestampEpoch,
+                matchedPhoneAccountId = matchedPhoneAccountId,
+                hintSlot = session.simSlot
+            )
+            return@withContext true
+        }
+
+        return@withContext false
+    }
+
+    /**
+     * Fallback when CallLog.Calls did not commit in time or was inaccessible.
+     */
+    private suspend fun synthesizeSessionFallback(session: CallSession) = withContext(Dispatchers.IO) {
+        val direction = session.direction
+        val eventType = if (direction == "inbound") {
+            if (session.wasOffHook) "incoming_answered" else "incoming_missed"
+        } else {
+            if (session.wasOffHook) "outgoing_answered" else "outgoing_cancelled"
+        }
+
+        val durationSeconds = if (eventType.endsWith("_answered")) session.calculateDurationSeconds() else 0
+
+        emitCallEvent(
+            eventType = eventType,
+            direction = direction,
+            rawNumber = session.phoneNumber,
+            durationSeconds = durationSeconds,
+            timestampEpoch = session.startedAt,
+            matchedPhoneAccountId = null,
+            hintSlot = session.simSlot
+        )
+    }
+
+    private suspend fun emitCallEvent(
+        eventType: String,
+        direction: String,
+        rawNumber: String?,
+        durationSeconds: Int,
+        timestampEpoch: Long,
+        matchedPhoneAccountId: String?,
+        hintSlot: Int
+    ) = withContext(Dispatchers.IO) {
+        // If monitoring is disabled (paused), discard event completely
+        if (!prefs.isMonitoringEnabled) {
+            return@withContext
         }
 
         val normalizedNumber = PhoneNumberNormalizer.normalize(rawNumber)
         val isoTimestamp = CallEvent.formatIso8601(timestampEpoch)
 
-        // Deduplication check: Do not insert duplicate events within a 5-second window for same number
-        if (db.hasRecentEvent(normalizedNumber, 5_000L)) {
+        // Deduplication: Do not re-insert identical events within a 4-second window
+        if (db.hasRecentEvent(normalizedNumber, 4_000L)) {
             return@withContext
         }
 
-        // Resolve SIM card details (Slot index 0/1, device phone number, carrier)
+        // Resolve SIM card details (Slot 0/1, monitored phone number, carrier)
         val simDetails = SimInfoHelper.resolveSimDetails(
             context = context,
-            hintSlotId = session.simSlot,
+            hintSlotId = hintSlot,
             phoneAccountId = matchedPhoneAccountId
         )
 
@@ -186,16 +274,22 @@ class CallLogReconciler(private val context: Context) {
             source = "android"
         )
 
-        // If monitoring is disabled (paused), discard event completely without saving to SQLite
-        if (!prefs.isMonitoringEnabled) {
-            return@withContext
-        }
-
         // Insert into SQLite database (durable FIFO queue)
         val rowId = db.insertEvent(callEvent, "PENDING")
         if (rowId != -1L) {
             // Attempt immediate webhook delivery
             syncManager.syncEventAsync(callEvent)
+        }
+    }
+
+    private fun markCallLogIdProcessed(callId: Long) {
+        processedCallLogIds.add(callId)
+        if (processedCallLogIds.size > MAX_PROCESSED_IDS) {
+            val iterator = processedCallLogIds.iterator()
+            if (iterator.hasNext()) {
+                iterator.next()
+                iterator.remove()
+            }
         }
     }
 }

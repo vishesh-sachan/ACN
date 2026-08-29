@@ -8,7 +8,8 @@ import kotlin.concurrent.withLock
 class CallStateManager private constructor(private val context: Context) {
 
     private val lock = ReentrantLock()
-    private var currentSession: CallSession? = null
+    private var primarySession: CallSession? = null
+    private var incomingWaitingSession: CallSession? = null
     private var lastObservedState: String = TelephonyManager.EXTRA_STATE_IDLE
     private var lastStateChangeTimestamp: Long = 0L
 
@@ -32,15 +33,16 @@ class CallStateManager private constructor(private val context: Context) {
     fun onPhoneStateChanged(stateString: String?, incomingNumber: String?, slotId: Int = -1) {
         if (stateString.isNullOrBlank()) return
         if (!prefs.isMonitoringEnabled) {
-            currentSession = null
+            primarySession = null
+            incomingWaitingSession = null
             return
         }
 
         lock.withLock {
             val now = System.currentTimeMillis()
 
-            // Deduplicate rapid consecutive duplicate broadcasts
-            if (stateString == lastObservedState && (now - lastStateChangeTimestamp) < 300L) {
+            // Filter out duplicate rapid broadcasts unless in call-waiting transition
+            if (stateString == lastObservedState && (now - lastStateChangeTimestamp) < 250L && incomingWaitingSession == null) {
                 return
             }
 
@@ -67,7 +69,7 @@ class CallStateManager private constructor(private val context: Context) {
     fun onOutgoingCallInitiated(outgoingNumber: String?, slotId: Int = -1) {
         if (!prefs.isMonitoringEnabled) return
         lock.withLock {
-            val session = currentSession ?: CallSession().also { currentSession = it }
+            val session = primarySession ?: CallSession().also { primarySession = it }
             session.direction = "outbound"
             session.simSlot = slotId
             session.startedAt = System.currentTimeMillis()
@@ -87,21 +89,60 @@ class CallStateManager private constructor(private val context: Context) {
     }
 
     private fun handleRinging(incomingNumber: String?, slotId: Int, timestamp: Long) {
-        val session = currentSession ?: CallSession().also { currentSession = it }
-        session.direction = "inbound"
-        session.state = CallState.RINGING
-        session.ringingAt = timestamp
-        session.wasRinging = true
-        if (slotId >= 0) {
-            session.simSlot = slotId
-        }
-        if (!incomingNumber.isNullOrBlank()) {
-            session.phoneNumber = PhoneNumberNormalizer.normalize(incomingNumber)
+        val currentPrimary = primarySession
+
+        if (currentPrimary != null && currentPrimary.state == CallState.OFFHOOK) {
+            // CALL WAITING: An incoming call arrived while already in an active call
+            val waitingSession = CallSession(
+                direction = "inbound",
+                simSlot = slotId,
+                startedAt = timestamp,
+                ringingAt = timestamp,
+                state = CallState.RINGING,
+                wasRinging = true,
+                isCallWaiting = true
+            )
+            if (!incomingNumber.isNullOrBlank()) {
+                waitingSession.phoneNumber = PhoneNumberNormalizer.normalize(incomingNumber)
+            }
+            incomingWaitingSession = waitingSession
+        } else {
+            // Standard Incoming Ringing
+            val session = currentPrimary ?: CallSession().also { primarySession = it }
+            session.direction = "inbound"
+            session.state = CallState.RINGING
+            session.ringingAt = timestamp
+            session.wasRinging = true
+            if (slotId >= 0) {
+                session.simSlot = slotId
+            }
+            if (!incomingNumber.isNullOrBlank()) {
+                session.phoneNumber = PhoneNumberNormalizer.normalize(incomingNumber)
+            }
         }
     }
 
     private fun handleOffHook(incomingNumber: String?, slotId: Int, timestamp: Long) {
-        var session = currentSession
+        val waiting = incomingWaitingSession
+        if (waiting != null && waiting.state == CallState.RINGING) {
+            // Call waiting was either rejected/hung up by caller, or answered
+            // If incomingNumber matches waiting, it was answered; otherwise it was rejected/missed
+            if (!incomingNumber.isNullOrBlank() && waiting.phoneNumber != null &&
+                PhoneNumberNormalizer.areEqual(incomingNumber, waiting.phoneNumber!!)) {
+                // Call waiting was answered
+                waiting.state = CallState.OFFHOOK
+                waiting.offHookAt = timestamp
+                waiting.wasOffHook = true
+            } else {
+                // Call waiting caller hung up while primary call remained offhook -> reconcile as missed call
+                waiting.endedAt = timestamp
+                waiting.state = CallState.ENDED
+                reconciler.reconcileCallSession(waiting.copy(), initialDelayMs = 800L)
+                incomingWaitingSession = null
+            }
+        }
+
+        var session = primarySession
         if (session == null) {
             // Outbound call or direct off-hook without prior ringing
             session = CallSession(
@@ -115,11 +156,13 @@ class CallStateManager private constructor(private val context: Context) {
             if (!incomingNumber.isNullOrBlank()) {
                 session.phoneNumber = PhoneNumberNormalizer.normalize(incomingNumber)
             }
-            currentSession = session
+            primarySession = session
         } else {
-            // Transition from RINGING or OUTGOING
+            // Transition from RINGING to OFFHOOK (Call Answered)
             session.state = CallState.OFFHOOK
-            session.offHookAt = timestamp
+            if (session.offHookAt == null) {
+                session.offHookAt = timestamp
+            }
             session.wasOffHook = true
             if (slotId >= 0 && session.simSlot < 0) {
                 session.simSlot = slotId
@@ -131,16 +174,20 @@ class CallStateManager private constructor(private val context: Context) {
     }
 
     private fun handleIdle(timestamp: Long) {
-        val session = currentSession ?: return
-        session.endedAt = timestamp
-        session.state = CallState.ENDED
+        // Reconcile primary call session
+        primarySession?.let { session ->
+            session.endedAt = timestamp
+            session.state = CallState.ENDED
+            reconciler.reconcileCallSession(session.copy(), initialDelayMs = 800L)
+        }
+        primarySession = null
 
-        // Reconcile ended session with Call Log after a 1.2s delay for provider to commit
-        reconciler.recallSession(session.copy(), delayMs = 1200L)
-        currentSession = null
-    }
-
-    private fun CallLogReconciler.recallSession(session: CallSession, delayMs: Long) {
-        reconcileCallSession(session, delayMs)
+        // Reconcile any unhandled call waiting session
+        incomingWaitingSession?.let { waiting ->
+            waiting.endedAt = timestamp
+            waiting.state = CallState.ENDED
+            reconciler.reconcileCallSession(waiting.copy(), initialDelayMs = 800L)
+        }
+        incomingWaitingSession = null
     }
 }

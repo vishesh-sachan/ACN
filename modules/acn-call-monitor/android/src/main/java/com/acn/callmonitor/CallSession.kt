@@ -21,7 +21,8 @@ data class CallSession(
     var endedAt: Long? = null,
     var state: CallState = CallState.IDLE,
     var wasRinging: Boolean = false,
-    var wasOffHook: Boolean = false
+    var wasOffHook: Boolean = false,
+    var isCallWaiting: Boolean = false
 ) {
     fun calculateDurationSeconds(): Int {
         val start = offHookAt ?: return 0

@@ -47,6 +47,8 @@ class ACNCallMonitorModule : Module() {
                     }
                 }
             }
+
+            CallLogObserver.startObserving(context)
         }
 
         OnDestroy {
@@ -56,6 +58,7 @@ class ACNCallMonitorModule : Module() {
         AsyncFunction("startMonitoring") {
             val prefs = PreferencesManager.getInstance(context)
             prefs.isMonitoringEnabled = true
+            CallLogObserver.startObserving(context)
             WebhookSyncManager.getInstance(context).scheduleBackgroundSync()
             true
         }
