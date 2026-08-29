@@ -65,8 +65,11 @@ object PhoneNumberNormalizer {
             if (INDIAN_10_DIGIT_PATTERN.matcher(potential10).matches()) {
                 return "+91$potential10"
             }
+            return "+$cleaned"
+        }
+
         // Fallback for general numbers
-        return if (cleaned.startsWith("+")) cleaned else cleaned
+        return if (cleaned.startsWith("+")) cleaned else "+$cleaned"
     }
 
     fun isUnknownOrPrivate(number: String): Boolean {
