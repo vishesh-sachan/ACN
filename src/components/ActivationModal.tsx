@@ -13,6 +13,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { useAppTheme } from '@/context/ThemeContext';
 import { CallMonitorService } from '@/services/callMonitorService';
+import { ErrorSanitizer } from '@/services/errorSanitizer';
 
 interface ActivationModalProps {
   visible: boolean;
@@ -47,10 +48,14 @@ export const ActivationModal: React.FC<ActivationModalProps> = ({
       if (result.success) {
         onActivated();
       } else {
-        setErrorMessage(result.message || 'Activation key was rejected');
+        setErrorMessage(
+          result.message
+            ? ErrorSanitizer.sanitize(result.message)
+            : 'Activation key was not recognized. Please check your key in the web portal.'
+        );
       }
     } catch (e: any) {
-      setErrorMessage(e?.message || 'Network error during activation');
+      setErrorMessage(ErrorSanitizer.sanitize(e));
     } finally {
       setIsLoading(false);
     }

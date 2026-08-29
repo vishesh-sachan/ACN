@@ -20,6 +20,7 @@ import { SettingsStorage, type MonitoredSimSetting } from '@/services/settingsSt
 import { SetupWizardModal } from '@/components/SetupWizardModal';
 import { ConfirmationModal } from '@/components/ConfirmationModal';
 import { ActivationModal } from '@/components/ActivationModal';
+import { ErrorSanitizer } from '@/services/errorSanitizer';
 import type { DiagnosticsData, LicenseInfo, RetentionPolicy } from 'acn-call-monitor';
 
 export default function SettingsScreen() {
@@ -113,7 +114,7 @@ export default function SettingsScreen() {
       setActionMessage('✓ Sample call event queued');
       loadData();
     } catch (e: any) {
-      setActionMessage(`✗ Failed: ${e.message}`);
+      setActionMessage(`✗ ${ErrorSanitizer.sanitize(e)}`);
     }
   };
 
@@ -124,7 +125,7 @@ export default function SettingsScreen() {
       setActionMessage(`✓ Enqueued ${count} event(s) for immediate sync`);
       loadData();
     } catch (e: any) {
-      setActionMessage(`✗ Retry error: ${e.message}`);
+      setActionMessage(`✗ ${ErrorSanitizer.sanitize(e)}`);
     }
   };
 

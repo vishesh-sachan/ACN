@@ -168,7 +168,11 @@ export class CallMonitorService {
   static async activateLicense(key: string): Promise<LicenseActivationResult> {
     try {
       if (typeof nativeActivateLicense === 'function') {
-        return await nativeActivateLicense(key);
+        const res = await nativeActivateLicense(key);
+        return {
+          ...res,
+          message: ErrorSanitizer.sanitize(res.message || 'Activation completed'),
+        };
       }
       return {
         success: true,

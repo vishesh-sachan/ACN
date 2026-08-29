@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/context/ThemeContext';
 import { BrandTheme } from '@/constants/theme';
 import { CallMonitorService } from '@/services/callMonitorService';
+import { ErrorSanitizer } from '@/services/errorSanitizer';
 import type { DiagnosticsData, WebhookTestResult } from 'acn-call-monitor';
 
 type TabType = 'CONFIG' | 'DOCS';
@@ -98,7 +99,7 @@ export default function WebhookScreen() {
       await CallMonitorService.sendTestEvent();
       setTestResult('✓ Sample call event dispatched to webhook');
     } catch (e: any) {
-      setTestResult(`✗ Dispatch error: ${e.message}`);
+      setTestResult(`✗ ${ErrorSanitizer.sanitize(e)}`);
     } finally {
       setIsSendingTest(false);
     }
