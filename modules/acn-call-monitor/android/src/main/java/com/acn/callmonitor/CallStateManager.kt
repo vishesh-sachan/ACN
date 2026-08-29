@@ -80,28 +80,6 @@ class CallStateManager private constructor(private val context: Context) {
     }
 
     /**
-     * Checks if a phone number is currently part of an in-progress active telephony session.
-     */
-    fun isNumberInActiveSession(normalizedNumber: String?): Boolean {
-        if (normalizedNumber.isNullOrBlank() || normalizedNumber == "UNKNOWN" || normalizedNumber == "PRIVATE") {
-            return false
-        }
-        lock.withLock {
-            val primary = primarySession
-            if (primary != null && primary.phoneNumber != null &&
-                PhoneNumberNormalizer.areEqual(primary.phoneNumber, normalizedNumber)) {
-                return true
-            }
-            val waiting = incomingWaitingSession
-            if (waiting != null && waiting.phoneNumber != null &&
-                PhoneNumberNormalizer.areEqual(waiting.phoneNumber, normalizedNumber)) {
-                return true
-            }
-            return false
-        }
-    }
-
-    /**
      * Handles device boot completion.
      */
     fun onBoot() {
@@ -159,9 +137,7 @@ class CallStateManager private constructor(private val context: Context) {
                 // Call waiting caller hung up while primary call remained offhook -> reconcile as missed call
                 waiting.endedAt = timestamp
                 waiting.state = CallState.ENDED
-                if (waiting.wasRinging || waiting.wasOffHook) {
-                    reconciler.reconcileCallSession(waiting.copy(), initialDelayMs = 800L)
-                }
+                reconciler.reconcileCallSession(waiting.copy(), initialDelayMs = 800L)
                 incomingWaitingSession = null
             }
         }
@@ -198,23 +174,19 @@ class CallStateManager private constructor(private val context: Context) {
     }
 
     private fun handleIdle(timestamp: Long) {
-        // Reconcile primary call session ONLY if it was active
+        // Reconcile primary call session
         primarySession?.let { session ->
-            if (session.wasRinging || session.wasOffHook) {
-                session.endedAt = timestamp
-                session.state = CallState.ENDED
-                reconciler.reconcileCallSession(session.copy(), initialDelayMs = 800L)
-            }
+            session.endedAt = timestamp
+            session.state = CallState.ENDED
+            reconciler.reconcileCallSession(session.copy(), initialDelayMs = 800L)
         }
         primarySession = null
 
-        // Reconcile any unhandled call waiting session ONLY if it was active
+        // Reconcile any unhandled call waiting session
         incomingWaitingSession?.let { waiting ->
-            if (waiting.wasRinging || waiting.wasOffHook) {
-                waiting.endedAt = timestamp
-                waiting.state = CallState.ENDED
-                reconciler.reconcileCallSession(waiting.copy(), initialDelayMs = 800L)
-            }
+            waiting.endedAt = timestamp
+            waiting.state = CallState.ENDED
+            reconciler.reconcileCallSession(waiting.copy(), initialDelayMs = 800L)
         }
         incomingWaitingSession = null
     }

@@ -61,25 +61,10 @@ class CallEventDatabase private constructor(context: Context) {
     /**
      * Checks whether an event for the given phone number and time window already exists.
      */
-    fun hasRecentEvent(phoneNumber: String, createdWindowMs: Long = 15_000L): Boolean {
+    fun hasRecentEvent(phoneNumber: String, createdWindowMs: Long = 10_000L): Boolean {
         lock.withLock {
             val db = dbHelper.readableDatabase
             val cutoff = System.currentTimeMillis() - createdWindowMs
-
-            if (phoneNumber.equals("UNKNOWN", ignoreCase = true) || phoneNumber.equals("PRIVATE", ignoreCase = true)) {
-                val cursor = db.query(
-                    CallEventDbHelper.TABLE_CALL_EVENTS,
-                    arrayOf(CallEventDbHelper.COLUMN_ID),
-                    "${CallEventDbHelper.COLUMN_PHONE_NUMBER} IN ('UNKNOWN', 'PRIVATE') AND ${CallEventDbHelper.COLUMN_CREATED_AT} >= ?",
-                    arrayOf(cutoff.toString()),
-                    null,
-                    null,
-                    null,
-                    "1"
-                )
-                return cursor.use { it.moveToFirst() }
-            }
-
             val cursor = db.query(
                 CallEventDbHelper.TABLE_CALL_EVENTS,
                 arrayOf(CallEventDbHelper.COLUMN_ID),

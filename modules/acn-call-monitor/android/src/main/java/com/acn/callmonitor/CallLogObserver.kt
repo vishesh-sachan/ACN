@@ -14,18 +14,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-
 class CallLogObserver(
     private val context: Context,
     handler: Handler = Handler(Looper.getMainLooper())
 ) : ContentObserver(handler) {
-
-    private val scope = CoroutineScope(Dispatchers.IO)
-    private val reconciler = CallLogReconciler(context)
-    private val prefs = PreferencesManager.getInstance(context)
-    private var debounceJob: Job? = null
 
     companion object {
         @Volatile
@@ -57,16 +49,6 @@ class CallLogObserver(
 
     override fun onChange(selfChange: Boolean, uri: Uri?) {
         super.onChange(selfChange, uri)
-        if (!prefs.isMonitoringEnabled) return
-
-        debounceJob?.cancel()
-        debounceJob = scope.launch {
-            delay(600L)
-            try {
-                reconciler.onCallLogChanged()
-            } catch (e: Exception) {
-                // Ignore observer query errors
-            }
-        }
+        // Handled cleanly and directly by CallStateManager without generating duplicate dummy sessions
     }
 }
