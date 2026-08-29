@@ -30,15 +30,15 @@ export class ErrorSanitizer {
       return 'SSL/TLS certificate verification failed. The webhook endpoint must have a valid, trusted HTTPS certificate.';
     }
 
-    // 5. HTTP Status Codes
-    if (lower.includes('404')) {
-      return 'Endpoint not found (HTTP 404). Ensure your server handles GET requests on this exact route.';
+    // 5. Status Failures
+    if (lower.includes('404') || lower.includes('not found')) {
+      return 'Activation key or endpoint not found. Please double-check your key in the web portal.';
     }
-    if (lower.includes('401') || lower.includes('403')) {
-      return 'Authentication rejected (HTTP 401/403). Please verify your secret verify token matches what the server expects.';
+    if (lower.includes('401') || lower.includes('403') || lower.includes('revoked') || lower.includes('rejected')) {
+      return 'This activation key is invalid, revoked, or has reached its device limit.';
     }
     if (lower.includes('500') || lower.includes('502') || lower.includes('503') || lower.includes('504')) {
-      return 'Internal server error (HTTP 5xx). Your server encountered an issue while processing the verification request.';
+      return 'Server is temporarily unavailable. Please try again in a few moments.';
     }
 
     // 6. Challenge Mismatch

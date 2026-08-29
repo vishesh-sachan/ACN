@@ -86,34 +86,44 @@ object LicenseManager {
             val response = httpClient.newCall(request).execute()
             val responseBody = response.body?.string() ?: ""
 
-            if (response.isSuccessful) {
-                val json = JSONObject(responseBody)
-                val isValid = json.optBoolean("valid", false)
-                val status = json.optString("status", "ACTIVE")
+            var parsedMessage: String? = null
+            var parsedStatus = "UNACTIVATED"
+            var isValid = false
 
-                if (isValid) {
-                    prefs.licenseKey = cleanKey
-                    prefs.licenseStatus = status
-                    prefs.lastLicenseCheck = System.currentTimeMillis()
-                    return@withContext LicenseVerificationResult(
-                        success = true,
-                        status = status,
-                        message = "Device activated successfully"
-                    )
-                } else {
-                    val errorMsg = json.optString("message", "Activation key rejected or revoked")
-                    return@withContext LicenseVerificationResult(
-                        success = false,
-                        status = "SUSPENDED",
-                        message = errorMsg
-                    )
+            if (responseBody.isNotBlank()) {
+                try {
+                    val json = JSONObject(responseBody)
+                    isValid = json.optBoolean("valid", false)
+                    parsedStatus = json.optString("status", "UNACTIVATED")
+                    parsedMessage = json.optString("message", null)
+                } catch (e: Exception) {
+                    // Non-JSON response
                 }
+            }
+
+            if (response.isSuccessful && isValid) {
+                prefs.licenseKey = cleanKey
+                prefs.licenseStatus = parsedStatus
+                prefs.lastLicenseCheck = System.currentTimeMillis()
+                return@withContext LicenseVerificationResult(
+                    success = true,
+                    status = parsedStatus,
+                    message = parsedMessage ?: "Device activated successfully"
+                )
             } else {
-                // If server returns 400/403
+                val cleanMessage = when {
+                    !parsedMessage.isNullOrBlank() -> parsedMessage
+                    response.code == 404 -> "Activation key was not found. Please double-check your key in the web portal."
+                    response.code == 403 -> "This activation key has been revoked or has reached its maximum device limit."
+                    response.code == 429 -> "Too many activation attempts. Please wait a moment and try again."
+                    response.code >= 500 -> "Licensing server is temporarily unreachable. Please try again shortly."
+                    else -> "Activation key was rejected. Please verify the key from your portal."
+                }
+
                 return@withContext LicenseVerificationResult(
                     success = false,
-                    status = "UNACTIVATED",
-                    message = "Server rejected key (HTTP ${response.code})"
+                    status = if (parsedStatus != "UNACTIVATED") parsedStatus else "UNACTIVATED",
+                    message = cleanMessage
                 )
             }
         } catch (e: Exception) {
