@@ -14,6 +14,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+
 class CallLogObserver(
     private val context: Context,
     handler: Handler = Handler(Looper.getMainLooper())
@@ -22,6 +25,7 @@ class CallLogObserver(
     private val scope = CoroutineScope(Dispatchers.IO)
     private val reconciler = CallLogReconciler(context)
     private val prefs = PreferencesManager.getInstance(context)
+    private var debounceJob: Job? = null
 
     companion object {
         @Volatile
@@ -55,14 +59,11 @@ class CallLogObserver(
         super.onChange(selfChange, uri)
         if (!prefs.isMonitoringEnabled) return
 
-        scope.launch {
+        debounceJob?.cancel()
+        debounceJob = scope.launch {
+            delay(600L)
             try {
-                // Synthetic catch-all check on latest CallLog entries
-                val dummySession = CallSession(
-                    startedAt = System.currentTimeMillis() - 5_000L,
-                    endedAt = System.currentTimeMillis()
-                )
-                reconciler.reconcileCallSession(dummySession, initialDelayMs = 200L)
+                reconciler.onCallLogChanged()
             } catch (e: Exception) {
                 // Ignore observer query errors
             }
