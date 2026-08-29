@@ -15,6 +15,33 @@ export type CallDirection = 'inbound' | 'outbound';
 
 export type SyncStatus = 'PENDING' | 'SYNCING' | 'SYNCED' | 'FAILED';
 
+export type LicenseStatus = 'UNACTIVATED' | 'ACTIVE' | 'SUSPENDED' | 'EXPIRED' | 'OFFLINE_GRACE';
+
+export type RetentionPolicy = 'NEVER' | '7_DAYS' | '30_DAYS';
+
+export interface LicenseInfo {
+  licenseKey: string | null;
+  licenseStatus: LicenseStatus;
+  isLicenseActive: boolean;
+  deviceId: string;
+  lastCheck?: number | null;
+}
+
+export interface LicenseActivationResult {
+  success: boolean;
+  status: LicenseStatus;
+  message: string;
+}
+
+export interface AppUpdateInfo {
+  hasUpdate: boolean;
+  latestVersion: string;
+  currentVersion: string;
+  downloadUrl: string;
+  releaseNotes?: string;
+  mandatory?: boolean;
+}
+
 export interface CallEvent {
   eventId: string;
   eventType: CallEventType;
@@ -57,7 +84,14 @@ export interface PermissionsStatus {
 export interface WebhookConfig {
   webhookUrl?: string | null;
   authToken?: string | null;
+  hmacSecret?: string | null;
   isMonitoringEnabled: boolean;
+  monitoredSim?: string;
+  retentionPolicy?: RetentionPolicy;
+  isForegroundServiceEnabled?: boolean;
+  licenseKey?: string | null;
+  licenseStatus?: LicenseStatus;
+  deviceId?: string;
   lastSuccessfulSync?: number | null;
   lastFailedSync?: number | null;
   lastSyncError?: string | null;

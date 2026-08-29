@@ -77,9 +77,11 @@ class WebhookSyncManager private constructor(private val context: Context) {
 
         db.updateSyncStatus(event.eventId, "SYNCING")
 
+        val rawPayload = event.toJsonString()
         val authToken = prefs.authToken
+        val hmacSecret = prefs.hmacSecret ?: authToken
         val mediaType = JSON_MEDIA_TYPE.toMediaType()
-        val body = event.toJsonString().toRequestBody(mediaType)
+        val body = rawPayload.toRequestBody(mediaType)
 
         val requestBuilder = Request.Builder()
             .url(webhookUrl)
@@ -92,6 +94,13 @@ class WebhookSyncManager private constructor(private val context: Context) {
             requestBuilder.header("Authorization", "Bearer $authToken")
         }
 
+        if (!hmacSecret.isNullOrBlank()) {
+            val signature = computeHmacSha256(rawPayload, hmacSecret)
+            if (signature != null) {
+                requestBuilder.header("X-ACN-Signature-256", "sha256=$signature")
+            }
+        }
+
         try {
             val response = httpClient.newCall(requestBuilder.build()).execute()
             response.use { res ->
@@ -99,6 +108,10 @@ class WebhookSyncManager private constructor(private val context: Context) {
                     db.updateSyncStatus(event.eventId, "SYNCED")
                     prefs.lastSuccessfulSync = System.currentTimeMillis()
                     prefs.lastSyncError = null
+                    
+                    // Run database auto-prune according to retention policy
+                    db.pruneDatabase(prefs.retentionPolicy)
+
                     onEventSyncedListener?.invoke(event, true)
                     true
                 } else {
@@ -312,6 +325,18 @@ class WebhookSyncManager private constructor(private val context: Context) {
                 "message" to "Connection failed: ${e.localizedMessage ?: e.javaClass.simpleName}",
                 "responseBody" to null
             )
+        }
+    }
+
+    private fun computeHmacSha256(data: String, secret: String): String? {
+        return try {
+            val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+            val secretKeySpec = javax.crypto.spec.SecretKeySpec(secret.toByteArray(Charsets.UTF_8), "HmacSHA256")
+            mac.init(secretKeySpec)
+            val hmacBytes = mac.doFinal(data.toByteArray(Charsets.UTF_8))
+            hmacBytes.joinToString("") { "%02x".format(it) }
+        } catch (e: Exception) {
+            null
         }
     }
 

@@ -229,6 +229,62 @@ class CallEventDatabase private constructor(context: Context) {
     }
 
     /**
+     * Automatically prunes SYNCED events based on the retention policy,
+     * and keeps total row count capped at maxRows (default 500).
+     */
+    fun pruneDatabase(retentionPolicy: String = "30_DAYS", maxRows: Int = 500): Int {
+        lock.withLock {
+            val db = dbHelper.writableDatabase
+            var deletedCount = 0
+            try {
+                val now = System.currentTimeMillis()
+                val cutoffMs = when (retentionPolicy) {
+                    "7_DAYS" -> now - (7L * 24 * 60 * 60 * 1000L)
+                    "30_DAYS" -> now - (30L * 24 * 60 * 60 * 1000L)
+                    else -> null // "NEVER"
+                }
+
+                // 1. Delete SYNCED events older than the cutoff threshold
+                if (cutoffMs != null) {
+                    val rows = db.delete(
+                        CallEventDbHelper.TABLE_CALL_EVENTS,
+                        "${CallEventDbHelper.COLUMN_SYNC_STATUS} = 'SYNCED' AND ${CallEventDbHelper.COLUMN_CREATED_AT} < ?",
+                        arrayOf(cutoffMs.toString())
+                    )
+                    deletedCount += rows
+                }
+
+                // 2. Enforce hard cap of maxRows by deleting oldest SYNCED events if over capacity
+                val totalCountQuery = "SELECT COUNT(*) FROM ${CallEventDbHelper.TABLE_CALL_EVENTS}"
+                val cursor = db.rawQuery(totalCountQuery, null)
+                var currentTotal = 0
+                cursor.use {
+                    if (it.moveToFirst()) {
+                        currentTotal = it.getInt(0)
+                    }
+                }
+
+                if (currentTotal > maxRows) {
+                    val excess = currentTotal - maxRows
+                    val pruneExcessSql = """
+                        DELETE FROM ${CallEventDbHelper.TABLE_CALL_EVENTS}
+                        WHERE ${CallEventDbHelper.COLUMN_ID} IN (
+                            SELECT ${CallEventDbHelper.COLUMN_ID} FROM ${CallEventDbHelper.TABLE_CALL_EVENTS}
+                            WHERE ${CallEventDbHelper.COLUMN_SYNC_STATUS} = 'SYNCED'
+                            ORDER BY ${CallEventDbHelper.COLUMN_CREATED_AT} ASC
+                            LIMIT ?
+                        )
+                    """.trimIndent()
+                    db.execSQL(pruneExcessSql, arrayOf(excess.toString()))
+                }
+            } catch (e: Exception) {
+                // Prune non-fatal error
+            }
+            return deletedCount
+        }
+    }
+
+    /**
      * Clears all recorded events.
      */
     fun clearAllEvents(): Int {

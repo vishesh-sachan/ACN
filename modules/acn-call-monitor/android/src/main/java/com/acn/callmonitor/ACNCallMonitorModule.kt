@@ -6,17 +6,16 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 class ACNCallMonitorModule : Module() {
-
-    private val context: Context
-        get() = appContext.reactContext ?: throw IllegalStateException("React Application Context is null")
 
     private val moduleScope = CoroutineScope(Dispatchers.Main)
 
     override fun definition() = ModuleDefinition {
         Name("ACNCallMonitor")
+
+        val context: Context
+            get() = appContext.reactContext ?: throw IllegalStateException("React Application Context is null")
 
         Events("onCallEvent", "onSyncStatusChanged")
 
@@ -49,6 +48,12 @@ class ACNCallMonitorModule : Module() {
             }
 
             CallLogObserver.startObserving(context)
+            LicenseHeartbeatWorker.schedule(context)
+
+            val prefs = PreferencesManager.getInstance(context)
+            if (prefs.isForegroundServiceEnabled && prefs.isMonitoringEnabled) {
+                CallMonitorForegroundService.start(context)
+            }
         }
 
         OnDestroy {
@@ -59,6 +64,9 @@ class ACNCallMonitorModule : Module() {
             val prefs = PreferencesManager.getInstance(context)
             prefs.isMonitoringEnabled = true
             CallLogObserver.startObserving(context)
+            if (prefs.isForegroundServiceEnabled) {
+                CallMonitorForegroundService.start(context)
+            }
             WebhookSyncManager.getInstance(context).scheduleBackgroundSync()
             true
         }
@@ -66,15 +74,21 @@ class ACNCallMonitorModule : Module() {
         AsyncFunction("stopMonitoring") {
             val prefs = PreferencesManager.getInstance(context)
             prefs.isMonitoringEnabled = false
-            false
+            CallMonitorForegroundService.stop(context)
+            true
         }
 
         AsyncFunction("getMonitoringStatus") {
             val prefs = PreferencesManager.getInstance(context)
-            val diag = DiagnosticsHelper.getDiagnostics(context)
+            val hasPhoneState = DiagnosticsHelper.getPermissionsStatus(context)["readPhoneState"] == true
+            val hasCallLog = DiagnosticsHelper.getPermissionsStatus(context)["readCallLog"] == true
+            val isLicenseActive = LicenseManager.isLicenseActive(context)
+
             mapOf(
                 "isEnabled" to prefs.isMonitoringEnabled,
-                "isActive" to (diag["isMonitoringActive"] as? Boolean ?: false)
+                "isActive" to (prefs.isMonitoringEnabled && hasPhoneState && hasCallLog && isLicenseActive),
+                "isLicenseActive" to isLicenseActive,
+                "licenseStatus" to prefs.licenseStatus
             )
         }
 
@@ -105,6 +119,73 @@ class ACNCallMonitorModule : Module() {
             prefs.monitoredSim
         }
 
+        // Licensing Methods
+        AsyncFunction("activateLicense") { key: String ->
+            val result = LicenseManager.activateLicense(context, key)
+            mapOf(
+                "success" to result.success,
+                "status" to result.status,
+                "message" to result.message
+            )
+        }
+
+        AsyncFunction("deactivateLicense") {
+            val prefs = PreferencesManager.getInstance(context)
+            prefs.licenseKey = null
+            prefs.licenseStatus = "UNACTIVATED"
+            prefs.isMonitoringEnabled = false
+            CallMonitorForegroundService.stop(context)
+            true
+        }
+
+        AsyncFunction("getLicenseStatus") {
+            val prefs = PreferencesManager.getInstance(context)
+            mapOf(
+                "licenseKey" to prefs.licenseKey,
+                "licenseStatus" to prefs.licenseStatus,
+                "isLicenseActive" to LicenseManager.isLicenseActive(context),
+                "deviceId" to prefs.deviceId,
+                "lastCheck" to prefs.lastLicenseCheck
+            )
+        }
+
+        AsyncFunction("syncLicenseHeartbeat") {
+            LicenseManager.syncHeartbeat(context)
+        }
+
+        AsyncFunction("getDeviceId") {
+            PreferencesManager.getInstance(context).deviceId
+        }
+
+        // Data Retention Policy
+        AsyncFunction("getRetentionPolicy") {
+            PreferencesManager.getInstance(context).retentionPolicy
+        }
+
+        AsyncFunction("setRetentionPolicy") { policy: String ->
+            val prefs = PreferencesManager.getInstance(context)
+            prefs.retentionPolicy = policy
+            val db = CallEventDatabase.getInstance(context)
+            db.pruneDatabase(policy)
+            true
+        }
+
+        // Anti-Kill Foreground Service
+        AsyncFunction("isForegroundServiceEnabled") {
+            PreferencesManager.getInstance(context).isForegroundServiceEnabled
+        }
+
+        AsyncFunction("setForegroundServiceEnabled") { enabled: Boolean ->
+            val prefs = PreferencesManager.getInstance(context)
+            prefs.isForegroundServiceEnabled = enabled
+            if (enabled && prefs.isMonitoringEnabled) {
+                CallMonitorForegroundService.start(context)
+            } else {
+                CallMonitorForegroundService.stop(context)
+            }
+            true
+        }
+
         AsyncFunction("testWebhook") { webhookUrl: String, authToken: String? ->
             val syncManager = WebhookSyncManager.getInstance(context)
             syncManager.testWebhook(webhookUrl, authToken)
@@ -128,34 +209,26 @@ class ACNCallMonitorModule : Module() {
 
         AsyncFunction("retryFailedEvents") {
             val db = CallEventDatabase.getInstance(context)
-            val count = db.resetFailedToPending()
-            val syncManager = WebhookSyncManager.getInstance(context)
-            syncManager.scheduleBackgroundSync()
-            count
+            val resetCount = db.resetFailedToPending()
+            if (resetCount > 0) {
+                val syncManager = WebhookSyncManager.getInstance(context)
+                syncManager.scheduleBackgroundSync()
+            }
+            resetCount
         }
 
         AsyncFunction("clearEventHistory") {
             val db = CallEventDatabase.getInstance(context)
-            val count = db.clearAllEvents()
-            this@ACNCallMonitorModule.sendEvent("onSyncStatusChanged", db.getSyncCounts().toMap())
-            count
+            db.clearAllEvents()
         }
 
         AsyncFunction("sendTestEvent") {
             val db = CallEventDatabase.getInstance(context)
             val syncManager = WebhookSyncManager.getInstance(context)
-            val testEvent = CallEvent(
-                eventId = UUID.randomUUID().toString(),
-                eventType = "incoming_missed",
-                direction = "inbound",
-                phoneNumber = "+919876543210",
-                timestamp = CallEvent.formatIso8601(System.currentTimeMillis()),
-                durationSeconds = 0,
-                source = "android"
-            )
+            val testEvent = CallEvent.createTestEvent()
             db.insertEvent(testEvent, "PENDING")
             syncManager.syncEventAsync(testEvent)
-            testEvent.toJsonObject().toString()
+            testEvent.eventId
         }
 
         AsyncFunction("getDiagnostics") {

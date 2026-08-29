@@ -4,11 +4,13 @@ export type MonitoredSimSetting = 'ALL' | 'SIM_1' | 'SIM_2';
 
 const KEY_THEME_MODE = '@acn_theme_mode';
 const KEY_MONITORED_SIM = '@acn_monitored_sim';
+const KEY_LEGAL_CONSENT = '@acn_legal_consent_accepted_v1';
 
 // In-memory cache for instant zero-dependency storage
 const memoryStore: Record<string, string> = {
   [KEY_THEME_MODE]: 'dark',
   [KEY_MONITORED_SIM]: 'ALL',
+  [KEY_LEGAL_CONSENT]: 'false',
 };
 
 async function safeGetItem(key: string): Promise<string | null> {
@@ -64,5 +66,15 @@ export const SettingsStorage = {
 
   async saveMonitoredSim(setting: MonitoredSimSetting): Promise<void> {
     await safeSetItem(KEY_MONITORED_SIM, setting);
+  },
+
+  // Legal Consent
+  async hasAcceptedLegalConsent(): Promise<boolean> {
+    const saved = await safeGetItem(KEY_LEGAL_CONSENT);
+    return saved === 'true';
+  },
+
+  async saveAcceptedLegalConsent(accepted: boolean): Promise<void> {
+    await safeSetItem(KEY_LEGAL_CONSENT, accepted ? 'true' : 'false');
   },
 };

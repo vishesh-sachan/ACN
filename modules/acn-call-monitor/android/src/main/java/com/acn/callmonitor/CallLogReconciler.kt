@@ -239,8 +239,8 @@ class CallLogReconciler(private val context: Context) {
         matchedPhoneAccountId: String?,
         hintSlot: Int
     ) = withContext(Dispatchers.IO) {
-        // If monitoring is disabled (paused), discard event completely
-        if (!prefs.isMonitoringEnabled) {
+        // If monitoring is disabled (paused) or license is inactive, discard event completely
+        if (!prefs.isMonitoringEnabled || !LicenseManager.isLicenseActive(context)) {
             return@withContext
         }
 

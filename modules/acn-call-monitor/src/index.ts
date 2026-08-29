@@ -4,7 +4,10 @@ import type {
   CallEvent,
   CallEventRecord,
   DiagnosticsData,
+  LicenseActivationResult,
+  LicenseInfo,
   PermissionsStatus,
+  RetentionPolicy,
   SyncCounts,
   WebhookConfig,
   WebhookTestResult,
@@ -27,7 +30,12 @@ export async function stopMonitoring(): Promise<boolean> {
   return await ACNCallMonitorModule.stopMonitoring();
 }
 
-export async function getMonitoringStatus(): Promise<{ isEnabled: boolean; isActive: boolean }> {
+export async function getMonitoringStatus(): Promise<{
+  isEnabled: boolean;
+  isActive: boolean;
+  isLicenseActive: boolean;
+  licenseStatus: string;
+}> {
   return await ACNCallMonitorModule.getMonitoringStatus();
 }
 
@@ -52,6 +60,45 @@ export async function setMonitoredSim(simSetting: string): Promise<boolean> {
 
 export async function getMonitoredSim(): Promise<string> {
   return await ACNCallMonitorModule.getMonitoredSim();
+}
+
+// Licensing
+export async function activateLicense(key: string): Promise<LicenseActivationResult> {
+  return await ACNCallMonitorModule.activateLicense(key);
+}
+
+export async function deactivateLicense(): Promise<boolean> {
+  return await ACNCallMonitorModule.deactivateLicense();
+}
+
+export async function getLicenseStatus(): Promise<LicenseInfo> {
+  return await ACNCallMonitorModule.getLicenseStatus();
+}
+
+export async function syncLicenseHeartbeat(): Promise<boolean> {
+  return await ACNCallMonitorModule.syncLicenseHeartbeat();
+}
+
+export async function getDeviceId(): Promise<string> {
+  return await ACNCallMonitorModule.getDeviceId();
+}
+
+// Data Retention Policy
+export async function getRetentionPolicy(): Promise<RetentionPolicy> {
+  return await ACNCallMonitorModule.getRetentionPolicy();
+}
+
+export async function setRetentionPolicy(policy: RetentionPolicy): Promise<boolean> {
+  return await ACNCallMonitorModule.setRetentionPolicy(policy);
+}
+
+// Anti-Kill Foreground Service
+export async function isForegroundServiceEnabled(): Promise<boolean> {
+  return await ACNCallMonitorModule.isForegroundServiceEnabled();
+}
+
+export async function setForegroundServiceEnabled(enabled: boolean): Promise<boolean> {
+  return await ACNCallMonitorModule.setForegroundServiceEnabled(enabled);
 }
 
 export async function testWebhook(

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Alert,
+  AppState,
   RefreshControl,
   ScrollView,
   StatusBar,
@@ -15,13 +15,19 @@ import { useAppTheme } from '@/context/ThemeContext';
 import { BrandTheme } from '@/constants/theme';
 import { CallMonitorService } from '@/services/callMonitorService';
 import { SettingsStorage, type MonitoredSimSetting } from '@/services/settingsStorage';
+import { UpdateService } from '@/services/updateService';
 import { SystemReadinessHero } from '@/components/SystemReadinessHero';
 import { MetricCards } from '@/components/MetricCards';
 import { CallEventList } from '@/components/CallEventList';
 import { SetupWizardModal } from '@/components/SetupWizardModal';
 import { ConfirmationModal } from '@/components/ConfirmationModal';
+import { LegalConsentModal } from '@/components/LegalConsentModal';
+import { ActivationModal } from '@/components/ActivationModal';
+import { UpdateAvailableModal } from '@/components/UpdateAvailableModal';
 import type {
+  AppUpdateInfo,
   CallEventRecord,
+  LicenseInfo,
   PermissionsStatus,
   SyncCounts,
   WebhookConfig,
@@ -45,6 +51,12 @@ export default function HomeScreen() {
     authToken: '',
     isMonitoringEnabled: true,
   });
+  const [licenseInfo, setLicenseInfo] = useState<LicenseInfo>({
+    licenseKey: null,
+    licenseStatus: 'UNACTIVATED',
+    isLicenseActive: false,
+    deviceId: '',
+  });
   const [syncCounts, setSyncCounts] = useState<SyncCounts>({
     pending: 0,
     synced: 0,
@@ -58,10 +70,43 @@ export default function HomeScreen() {
   const [setupWizardStep, setSetupWizardStep] = useState(1);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
+  // New Modals
+  const [showLegalConsent, setShowLegalConsent] = useState(false);
+  const [showActivationModal, setShowActivationModal] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
+
+  const checkComplianceAndLicense = useCallback(async () => {
+    const hasConsent = await SettingsStorage.hasAcceptedLegalConsent();
+    if (!hasConsent) {
+      setShowLegalConsent(true);
+      return;
+    }
+
+    const license = await CallMonitorService.getLicenseStatus();
+    setLicenseInfo(license);
+
+    if (!license.isLicenseActive) {
+      setShowActivationModal(true);
+    }
+  }, []);
+
+  const checkForAppUpdates = useCallback(async () => {
+    try {
+      const update = await UpdateService.checkForUpdates();
+      if (update && update.hasUpdate) {
+        setUpdateInfo(update);
+        setShowUpdateModal(true);
+      }
+    } catch {
+      // Non-fatal check
+    }
+  }, []);
+
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [status, perms, config, counts, events, batteryIgnored, savedSim] = await Promise.all([
+      const [status, perms, config, counts, events, batteryIgnored, savedSim, license] = await Promise.all([
         CallMonitorService.getMonitoringStatus(),
         CallMonitorService.getPermissionsStatus(),
         CallMonitorService.getWebhookConfig(),
@@ -69,6 +114,7 @@ export default function HomeScreen() {
         CallMonitorService.getRecentEvents(60),
         CallMonitorService.isBatteryOptimizationIgnored(),
         SettingsStorage.getMonitoredSim(),
+        CallMonitorService.getLicenseStatus(),
       ]);
 
       setIsMonitoringEnabled(status.isEnabled);
@@ -77,6 +123,7 @@ export default function HomeScreen() {
       setWebhookConfig(config);
       setIsBatteryOptimized(batteryIgnored);
       setMonitoredSim(savedSim);
+      setLicenseInfo(license);
 
       // Filter events based on persistent monitored SIM setting
       const filteredEvents = events.filter((ev) => {
@@ -106,6 +153,16 @@ export default function HomeScreen() {
 
   useEffect(() => {
     loadData();
+    checkComplianceAndLicense();
+    checkForAppUpdates();
+
+    // Check updates on app foreground
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        checkForAppUpdates();
+        CallMonitorService.syncLicenseHeartbeat().then(() => loadData());
+      }
+    });
 
     // Subscribe to live native call events and sync updates
     const callSub = CallMonitorService.onCallEvent(() => {
@@ -117,10 +174,27 @@ export default function HomeScreen() {
     });
 
     return () => {
+      appStateSub.remove();
       callSub.remove();
       syncSub.remove();
     };
-  }, [loadData]);
+  }, [loadData, checkComplianceAndLicense, checkForAppUpdates]);
+
+  const handleAcceptLegalConsent = async () => {
+    await SettingsStorage.saveAcceptedLegalConsent(true);
+    setShowLegalConsent(false);
+
+    // After legal consent, check activation status
+    const license = await CallMonitorService.getLicenseStatus();
+    if (!license.isLicenseActive) {
+      setShowActivationModal(true);
+    }
+  };
+
+  const handleActivated = () => {
+    setShowActivationModal(false);
+    loadData();
+  };
 
   const handleToggleMonitoring = async (enabled: boolean) => {
     if (enabled) {
@@ -218,52 +292,56 @@ export default function HomeScreen() {
                   styles.islandText,
                   {
                     color: isMonitoringActive
-                      ? theme.textPrimary
+                      ? theme.mint
                       : isMonitoringEnabled
                       ? theme.status.warning
                       : theme.textMuted,
                   },
                 ]}
                 numberOfLines={1}>
-                {isMonitoringActive
-                  ? 'Telemetry Active'
-                  : isMonitoringEnabled
-                  ? 'Setup Needed'
-                  : 'Monitoring Paused'}
+                {isMonitoringActive ? 'TELEMETRY LIVE' : isMonitoringEnabled ? 'SETUP REQUIRED' : 'PAUSED'}
               </Text>
             </View>
           </View>
 
+          {/* Action Buttons */}
           <View style={styles.headerActions}>
             <TouchableOpacity
-              style={[styles.iconBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
-              onPress={toggleTheme}>
+              style={[styles.iconBtn, { backgroundColor: theme.surfaceSubdued, borderColor: theme.borderSubtle }]}
+              onPress={toggleTheme}
+              accessibilityLabel="Toggle Theme">
               <Feather
                 name={isDark ? 'sun' : 'moon'}
                 size={14}
-                color={theme.textSecondary}
+                color={theme.textPrimary}
               />
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.setupBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+              style={[
+                styles.setupBtn,
+                {
+                  backgroundColor: theme.surfaceSubdued,
+                  borderColor: theme.borderSubtle,
+                },
+              ]}
               onPress={() => {
                 setSetupWizardStep(1);
                 setShowSetupWizard(true);
               }}>
-              <Feather name="sliders" size={13} color={theme.textSecondary} />
-              <Text style={[styles.setupBtnText, { color: theme.textSecondary }]}>Setup</Text>
+              <Feather name="zap" size={13} color={theme.primary} />
+              <Text style={[styles.setupBtnText, { color: theme.textPrimary }]}>Setup</Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* 1. Live Activity Status Capsule Hero */}
+        {/* Live Activity System Readiness Hero Card */}
         <SystemReadinessHero
           isEnabled={isMonitoringEnabled}
           isActive={isMonitoringActive}
           permissions={permissions}
-          isBatteryOptimized={isBatteryOptimized}
           hasWebhook={hasWebhook}
+          isBatteryOptimized={isBatteryOptimized}
           onToggleMonitoring={handleToggleMonitoring}
           onOpenSetupWizard={(step) => {
             setSetupWizardStep(step ?? 1);
@@ -271,10 +349,13 @@ export default function HomeScreen() {
           }}
         />
 
-        {/* 2. 3 Floating Capsule Widgets */}
-        <MetricCards counts={syncCounts} missedCount={missedCount} />
+        {/* Apple Telemetry Metric Cards */}
+        <MetricCards
+          counts={syncCounts}
+          missedCount={missedCount}
+        />
 
-        {/* 3. Grouped Call Activity Stream (Top 5 + View All) */}
+        {/* Grouped Live Call Activity Feed */}
         <CallEventList
           events={recentEvents}
           isLoading={isLoading}
@@ -284,19 +365,18 @@ export default function HomeScreen() {
         />
       </ScrollView>
 
-      {/* Guided Setup Wizard Modal */}
+      {/* 4-Step Interactive Setup Wizard */}
       <SetupWizardModal
         visible={showSetupWizard}
         initialStep={setupWizardStep}
         permissions={permissions}
-        isBatteryOptimized={isBatteryOptimized}
         initialWebhookUrl={webhookConfig.webhookUrl}
         initialAuthToken={webhookConfig.authToken}
+        isBatteryOptimized={isBatteryOptimized}
         onRequestPermissions={async () => {
           await CallMonitorService.requestAllPermissions();
-          const perms = await CallMonitorService.getPermissionsStatus();
           loadData();
-          return perms;
+          return await CallMonitorService.getPermissionsStatus();
         }}
         onOpenBatterySettings={async () => {
           await CallMonitorService.openBatteryOptimizationSettings();
@@ -309,6 +389,26 @@ export default function HomeScreen() {
           loadData();
         }}
         onDismiss={() => setShowSetupWizard(false)}
+      />
+
+      {/* Legal & Compliance Agreement Modal */}
+      <LegalConsentModal
+        visible={showLegalConsent}
+        onAccept={handleAcceptLegalConsent}
+      />
+
+      {/* Device Activation Modal */}
+      <ActivationModal
+        visible={showActivationModal && !showLegalConsent}
+        onActivated={handleActivated}
+        canDismiss={false}
+      />
+
+      {/* OTA Update Available Modal */}
+      <UpdateAvailableModal
+        visible={showUpdateModal}
+        updateInfo={updateInfo}
+        onDismiss={() => setShowUpdateModal(false)}
       />
 
       {/* Custom Confirmation Modal for Purging Events */}

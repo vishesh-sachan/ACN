@@ -17,6 +17,7 @@ function withAcnPermissions(config) {
       'android.permission.ACCESS_NETWORK_STATE',
       'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
       'android.permission.POST_NOTIFICATIONS',
+      'android.permission.FOREGROUND_SERVICE',
     ];
 
     requiredPermissions.forEach((permissionName) => {
@@ -31,6 +32,25 @@ function withAcnPermissions(config) {
         });
       }
     });
+
+    // Add Foreground Service definition to application tag if not present
+    const application = androidManifest.application?.[0];
+    if (application) {
+      if (!application.service) {
+        application.service = [];
+      }
+      const fgServiceExists = application.service.some(
+        (s) => s.$?.['android:name'] === 'com.acn.callmonitor.CallMonitorForegroundService'
+      );
+      if (!fgServiceExists) {
+        application.service.push({
+          $: {
+            'android:name': 'com.acn.callmonitor.CallMonitorForegroundService',
+            'android:exported': 'false',
+          },
+        });
+      }
+    }
 
     // Remove any microphone or contact permissions
     const forbiddenPermissions = [
