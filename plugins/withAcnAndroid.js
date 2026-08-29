@@ -18,6 +18,8 @@ function withAcnPermissions(config) {
       'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
       'android.permission.POST_NOTIFICATIONS',
       'android.permission.FOREGROUND_SERVICE',
+      'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
+      'android.permission.FOREGROUND_SERVICE_DATA_SYNC',
     ];
 
     requiredPermissions.forEach((permissionName) => {
@@ -47,7 +49,16 @@ function withAcnPermissions(config) {
           $: {
             'android:name': 'com.acn.callmonitor.CallMonitorForegroundService',
             'android:exported': 'false',
+            'android:foregroundServiceType': 'specialUse',
           },
+          property: [
+            {
+              $: {
+                'android:name': 'android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE',
+                'android:value': 'Real-time cellular call metadata telemetry and webhook gateway',
+              },
+            },
+          ],
         });
       }
     }
