@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import { useAppTheme } from '@/context/ThemeContext';
 import { BrandTheme } from '@/constants/theme';
 import type { CallEventRecord } from 'acn-call-monitor';
@@ -50,7 +51,8 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
     }
   };
 
-  const handleCopyPayload = () => {
+  const handleCopyPayload = async () => {
+    await Clipboard.setStringAsync(JSON.stringify(payloadObj, null, 2));
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -155,7 +157,7 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
                 </Text>
               </View>
 
-              <View style={[styles.propRow, { borderBottomWidth: 0 }]}>
+              <View style={[styles.propRow, { borderBottomColor: theme.borderSubtle }]}>
                 <Text style={[styles.propLabel, { color: theme.textSecondary }]}>Sync Status</Text>
                 <Text
                   style={[
@@ -172,6 +174,22 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
                   {event.syncStatus}
                 </Text>
               </View>
+
+              <View style={[styles.propRow, { borderBottomWidth: event.errorMessage ? 1 : 0, borderBottomColor: theme.borderSubtle }]}>
+                <Text style={[styles.propLabel, { color: theme.textSecondary }]}>Retry Attempts</Text>
+                <Text style={[styles.propVal, { color: theme.textPrimary }]}>
+                  {event.retryCount || 0}
+                </Text>
+              </View>
+
+              {event.errorMessage && (
+                <View style={[styles.propRow, { borderBottomWidth: 0 }]}>
+                  <Text style={[styles.propLabel, { color: theme.textSecondary }]}>Last Error</Text>
+                  <Text style={[styles.propVal, { color: theme.status.danger, fontSize: 11 }]} numberOfLines={2} ellipsizeMode="tail">
+                    {event.errorMessage}
+                  </Text>
+                </View>
+              )}
             </View>
 
             {/* JSON Code Viewer */}

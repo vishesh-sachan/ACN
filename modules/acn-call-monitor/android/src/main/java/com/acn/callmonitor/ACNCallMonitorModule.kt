@@ -109,6 +109,15 @@ class ACNCallMonitorModule : Module() {
             true
         }
 
+        AsyncFunction("setWebhookEnabled") { enabled: Boolean ->
+            val prefs = PreferencesManager.getInstance(context)
+            prefs.isWebhookEnabled = enabled
+            if (enabled) {
+                WebhookSyncManager.getInstance(context).scheduleBackgroundSync()
+            }
+            true
+        }
+
         AsyncFunction("setMonitoredSim") { simSetting: String ->
             val prefs = PreferencesManager.getInstance(context)
             prefs.monitoredSim = simSetting
@@ -220,6 +229,11 @@ class ACNCallMonitorModule : Module() {
                 syncManager.scheduleBackgroundSync()
             }
             resetCount
+        }
+
+        AsyncFunction("resendEvent") { eventId: String ->
+            val syncManager = WebhookSyncManager.getInstance(context)
+            syncManager.resendEventById(eventId)
         }
 
         AsyncFunction("clearEventHistory") {

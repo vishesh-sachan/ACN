@@ -221,9 +221,9 @@ export default function HomeScreen() {
 
   const handleResendSingleEvent = async (event: CallEventRecord) => {
     try {
-      const db = await CallMonitorService.retryFailedEvents();
+      const ok = await CallMonitorService.resendEvent(event.eventId);
       loadData();
-      return db >= 0;
+      return ok;
     } catch {
       return false;
     }

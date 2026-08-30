@@ -10,6 +10,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -25,6 +27,20 @@ class WebhookSyncManager private constructor(private val context: Context) {
     private val db = CallEventDatabase.getInstance(context)
     private val prefs = PreferencesManager.getInstance(context)
     private val scope = CoroutineScope(Dispatchers.IO)
+    private val eventQueue = Channel<CallEvent>(Channel.UNLIMITED)
+
+    init {
+        scope.launch {
+            for (event in eventQueue) {
+                try {
+                    syncEvent(event)
+                } catch (e: Exception) {
+                    // Ignore dispatch errors
+                }
+                delay(250L) // 250ms pacing between consecutive dispatches
+            }
+        }
+    }
 
     private val httpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -49,11 +65,11 @@ class WebhookSyncManager private constructor(private val context: Context) {
     }
 
     /**
-     * Attempts to send a single CallEvent to the configured webhook immediately.
+     * Enqueues a single CallEvent for sequential FIFO dispatch.
      */
     fun syncEventAsync(event: CallEvent) {
         scope.launch {
-            syncEvent(event)
+            eventQueue.send(event)
         }
     }
 
@@ -66,6 +82,11 @@ class WebhookSyncManager private constructor(private val context: Context) {
 
         if (!prefs.isMonitoringEnabled) {
             db.updateSyncStatus(event.eventId, "PENDING", "Monitoring is currently paused")
+            return@withContext false
+        }
+
+        if (!prefs.isWebhookEnabled) {
+            db.updateSyncStatus(event.eventId, "PENDING", "Webhook delivery is currently paused")
             return@withContext false
         }
 
@@ -153,12 +174,28 @@ class WebhookSyncManager private constructor(private val context: Context) {
                 if (!success) {
                     allSucceeded = false
                 }
+                delay(250L) // Pacing delay during queue processing
             } catch (e: Exception) {
                 db.updateSyncStatus(record.eventId, "FAILED", "Malformed payload: ${e.message}")
                 allSucceeded = false
             }
         }
         allSucceeded
+    }
+
+    /**
+     * Dispatches an immediate HTTP request for a specific event by eventId.
+     */
+    suspend fun resendEventById(eventId: String): Boolean = withContext(Dispatchers.IO) {
+        val record = db.getEventById(eventId) ?: return@withContext false
+        return@withContext try {
+            val json = JSONObject(record.payloadJson)
+            val event = CallEvent.fromJsonObject(json)
+            syncEvent(event)
+        } catch (e: Exception) {
+            db.updateSyncStatus(eventId, "FAILED", "Failed to parse payload: ${e.message}")
+            false
+        }
     }
 
     /**

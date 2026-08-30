@@ -85,6 +85,7 @@ export interface WebhookConfig {
   webhookUrl?: string | null;
   authToken?: string | null;
   hmacSecret?: string | null;
+  isWebhookEnabled?: boolean;
   isMonitoringEnabled: boolean;
   monitoredSim?: string;
   retentionPolicy?: RetentionPolicy;

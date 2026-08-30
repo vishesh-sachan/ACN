@@ -17,6 +17,7 @@ class PreferencesManager private constructor(context: Context) {
         private const val KEY_WEBHOOK_URL = "webhook_url"
         private const val KEY_AUTH_TOKEN = "auth_token"
         private const val KEY_HMAC_SECRET = "hmac_secret"
+        private const val KEY_WEBHOOK_ENABLED = "webhook_enabled"
         private const val KEY_MONITORING_ENABLED = "monitoring_enabled"
         private const val KEY_MONITORED_SIM = "monitored_sim" // "ALL", "SIM_1", "SIM_2"
         private const val KEY_RETENTION_POLICY = "retention_policy" // "NEVER", "7_DAYS", "30_DAYS"
@@ -54,6 +55,10 @@ class PreferencesManager private constructor(context: Context) {
     var hmacSecret: String?
         get() = prefs.getString(KEY_HMAC_SECRET, null)
         set(value) = prefs.edit().putString(KEY_HMAC_SECRET, value?.trim()).apply()
+
+    var isWebhookEnabled: Boolean
+        get() = prefs.getBoolean(KEY_WEBHOOK_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_WEBHOOK_ENABLED, value).apply()
 
     var isMonitoringEnabled: Boolean
         get() = prefs.getBoolean(KEY_MONITORING_ENABLED, true)
@@ -123,6 +128,7 @@ class PreferencesManager private constructor(context: Context) {
             "webhookUrl" to webhookUrl,
             "authToken" to authToken,
             "hmacSecret" to hmacSecret,
+            "isWebhookEnabled" to isWebhookEnabled,
             "isMonitoringEnabled" to isMonitoringEnabled,
             "monitoredSim" to monitoredSim,
             "retentionPolicy" to retentionPolicy,

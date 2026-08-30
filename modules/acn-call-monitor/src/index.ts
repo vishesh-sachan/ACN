@@ -54,6 +54,10 @@ export async function saveWebhookConfig(
   return await ACNCallMonitorModule.saveWebhookConfig(webhookUrl, authToken);
 }
 
+export async function setWebhookEnabled(enabled: boolean): Promise<boolean> {
+  return await ACNCallMonitorModule.setWebhookEnabled(enabled);
+}
+
 export async function setMonitoredSim(simSetting: string): Promise<boolean> {
   return await ACNCallMonitorModule.setMonitoredSim(simSetting);
 }
@@ -126,6 +130,10 @@ export async function getSyncStatus(): Promise<SyncCounts> {
 
 export async function retryFailedEvents(): Promise<number> {
   return await ACNCallMonitorModule.retryFailedEvents();
+}
+
+export async function resendEvent(eventId: string): Promise<boolean> {
+  return await ACNCallMonitorModule.resendEvent(eventId);
 }
 
 export async function clearEventHistory(): Promise<number> {

@@ -4,12 +4,14 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/context/ThemeContext';
@@ -32,6 +34,7 @@ export default function WebhookScreen() {
   const [url, setUrl] = useState('');
   const [token, setToken] = useState('');
   const [showToken, setShowToken] = useState(false);
+  const [isWebhookEnabled, setIsWebhookEnabled] = useState(true);
   const [isVerifying, setIsVerifying] = useState(false);
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [verifyResult, setVerifyResult] = useState<WebhookTestResult | null>(null);
@@ -42,6 +45,7 @@ export default function WebhookScreen() {
     try {
       const diag = await CallMonitorService.getDiagnostics();
       setDiagnostics(diag);
+      setIsWebhookEnabled(diag.webhook.isWebhookEnabled !== false);
       if (diag.webhook.webhookUrl) {
         setUrl(diag.webhook.webhookUrl);
       }
@@ -92,6 +96,12 @@ export default function WebhookScreen() {
     }
   };
 
+  const handleToggleWebhookEnabled = async (value: boolean) => {
+    setIsWebhookEnabled(value);
+    await CallMonitorService.setWebhookEnabled(value);
+    loadData();
+  };
+
   const handleSendTestPing = async () => {
     setIsSendingTest(true);
     setTestResult(null);
@@ -105,7 +115,11 @@ export default function WebhookScreen() {
     }
   };
 
-  const handleCopyCode = () => {
+  const handleCopyCode = async () => {
+    const snippet = codeSnippets[selectedLang]?.code;
+    if (snippet) {
+      await Clipboard.setStringAsync(snippet);
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -389,6 +403,30 @@ Route::post('/webhook/calls', function (Request $request) {
                   : 'Provide an HTTPS URL and verify handshake to begin streaming call events.'}
               </Text>
             </View>
+
+            {/* Webhook Delivery Toggle Card */}
+            {isConfigured && (
+              <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border, marginBottom: 12 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ flex: 1, marginRight: 12 }}>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: theme.textPrimary, marginBottom: 2 }}>
+                      Webhook Dispatch
+                    </Text>
+                    <Text style={{ fontSize: 11, color: theme.textSecondary, lineHeight: 15 }}>
+                      {isWebhookEnabled
+                        ? 'Real-time HTTP delivery is active. Monitored calls are dispatched immediately.'
+                        : 'Webhook delivery is paused. Calls are logged locally in SQLite without sending HTTP requests.'}
+                    </Text>
+                  </View>
+                  <Switch
+                    value={isWebhookEnabled}
+                    onValueChange={handleToggleWebhookEnabled}
+                    trackColor={{ false: theme.surfaceSubdued, true: theme.mintBg }}
+                    thumbColor={isWebhookEnabled ? theme.mint : theme.textMuted}
+                  />
+                </View>
+              </View>
+            )}
 
             {/* Input Form */}
             <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>

@@ -106,6 +106,28 @@ class CallEventDatabase private constructor(context: Context) {
     }
 
     /**
+     * Fetches a single event by eventId.
+     */
+    fun getEventById(eventId: String): CallEventRecord? {
+        lock.withLock {
+            val db = dbHelper.readableDatabase
+            val cursor = db.query(
+                CallEventDbHelper.TABLE_CALL_EVENTS,
+                null,
+                "${CallEventDbHelper.COLUMN_EVENT_ID} = ?",
+                arrayOf(eventId),
+                null,
+                null,
+                null,
+                "1"
+            )
+            return cursor.use {
+                if (it.moveToFirst()) cursorToRecord(it) else null
+            }
+        }
+    }
+
+    /**
      * Fetches all events that are either PENDING or FAILED for background retry.
      */
     fun getPendingAndFailedEvents(limit: Int = 100): List<CallEventRecord> {

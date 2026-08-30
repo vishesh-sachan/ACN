@@ -9,6 +9,7 @@ import {
   getPermissionsStatus as nativeGetPermissionsStatus,
   getWebhookConfig as nativeGetWebhookConfig,
   saveWebhookConfig as nativeSaveWebhookConfig,
+  setWebhookEnabled as nativeSetWebhookEnabled,
   setMonitoredSim as nativeSetMonitoredSim,
   getMonitoredSim as nativeGetMonitoredSim,
   activateLicense as nativeActivateLicense,
@@ -25,6 +26,7 @@ import {
   getRecentEvents as nativeGetRecentEvents,
   getSyncStatus as nativeGetSyncStatus,
   retryFailedEvents as nativeRetryFailedEvents,
+  resendEvent as nativeResendEvent,
   clearEventHistory as nativeClearEventHistory,
   sendTestEvent as nativeSendTestEvent,
   getDiagnostics as nativeGetDiagnostics,
@@ -137,6 +139,18 @@ export class CallMonitorService {
       return await nativeSaveWebhookConfig(url, token);
     } catch (e) {
       console.warn('saveWebhookConfig error:', e);
+      return false;
+    }
+  }
+
+  static async setWebhookEnabled(enabled: boolean): Promise<boolean> {
+    try {
+      if (typeof nativeSetWebhookEnabled === 'function') {
+        return await nativeSetWebhookEnabled(enabled);
+      }
+      return true;
+    } catch (e) {
+      console.warn('setWebhookEnabled error:', e);
       return false;
     }
   }
@@ -398,6 +412,18 @@ export class CallMonitorService {
       return await nativeRetryFailedEvents();
     } catch {
       return 0;
+    }
+  }
+
+  static async resendEvent(eventId: string): Promise<boolean> {
+    try {
+      if (typeof nativeResendEvent === 'function') {
+        return await nativeResendEvent(eventId);
+      }
+      return false;
+    } catch (e) {
+      console.warn('resendEvent error:', e);
+      return false;
     }
   }
 

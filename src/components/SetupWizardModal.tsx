@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -98,14 +100,17 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onDismiss}>
-      <Pressable style={styles.overlay} onPress={onDismiss}>
-        <Pressable
-          style={[
-            styles.sheetContainer,
-            { backgroundColor: theme.backgroundSubtle, borderColor: theme.borderStrong },
-          ]}
-          onPress={(e) => e.stopPropagation()}>
-          {/* Header */}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1 }}>
+        <Pressable style={styles.overlay} onPress={onDismiss}>
+          <Pressable
+            style={[
+              styles.sheetContainer,
+              { backgroundColor: theme.backgroundSubtle, borderColor: theme.borderStrong },
+            ]}
+            onPress={(e) => e.stopPropagation()}>
+            {/* Header */}
           <View style={[styles.sheetHeader, { borderBottomColor: theme.border }]}>
             <View>
               <Text style={[styles.wizardTitle, { color: theme.textPrimary }]}>
@@ -165,7 +170,11 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
             })}
           </View>
 
-          <ScrollView style={styles.scrollContent} contentContainerStyle={styles.scrollInner}>
+          <ScrollView
+            style={styles.scrollContent}
+            contentContainerStyle={styles.scrollInner}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
             {/* STEP 1: PERMISSIONS */}
             {currentStep === 1 && (
               <View style={[styles.stepCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -432,8 +441,9 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
           </ScrollView>
         </Pressable>
       </Pressable>
-    </Modal>
-  );
+    </KeyboardAvoidingView>
+  </Modal>
+);
 };
 
 const styles = StyleSheet.create({
