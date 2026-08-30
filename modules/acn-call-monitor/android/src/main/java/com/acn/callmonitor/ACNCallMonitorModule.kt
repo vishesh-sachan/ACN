@@ -232,8 +232,10 @@ class ACNCallMonitorModule : Module() {
         }
 
         AsyncFunction("resendEvent") { eventId: String ->
-            val syncManager = WebhookSyncManager.getInstance(context)
-            syncManager.resendEventById(eventId)
+            runBlocking(Dispatchers.IO) {
+                val syncManager = WebhookSyncManager.getInstance(context)
+                syncManager.resendEventById(eventId)
+            }
         }
 
         AsyncFunction("clearEventHistory") {
