@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
+  Keyboard,
   Modal,
   Platform,
   Pressable,
@@ -53,6 +53,26 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
   const [isRequestingPerms, setIsRequestingPerms] = useState(false);
   const [isTestingWebhook, setIsTestingWebhook] = useState(false);
   const [testResult, setTestResult] = useState<WebhookTestResult | null>(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      (e) => {
+        setKeyboardHeight(e.endCoordinates.height);
+      }
+    );
+    const hideSub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => {
+        setKeyboardHeight(0);
+      }
+    );
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (visible) {
@@ -99,18 +119,26 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
   ];
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onDismiss}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}>
-        <Pressable style={styles.overlay} onPress={onDismiss}>
-          <Pressable
-            style={[
-              styles.sheetContainer,
-              { backgroundColor: theme.backgroundSubtle, borderColor: theme.borderStrong },
-            ]}
-            onPress={(e) => e.stopPropagation()}>
-            {/* Header */}
+    <Modal
+      visible={visible}
+      transparent
+      statusBarTranslucent
+      animationType="slide"
+      onRequestClose={onDismiss}>
+      <Pressable
+        style={[styles.overlay, { paddingBottom: keyboardHeight }]}
+        onPress={onDismiss}>
+        <Pressable
+          style={[
+            styles.sheetContainer,
+            {
+              backgroundColor: theme.backgroundSubtle,
+              borderColor: theme.borderStrong,
+              maxHeight: keyboardHeight > 0 ? '70%' : '90%',
+            },
+          ]}
+          onPress={(e) => e.stopPropagation()}>
+          {/* Header */}
           <View style={[styles.sheetHeader, { borderBottomColor: theme.border }]}>
             <View>
               <Text style={[styles.wizardTitle, { color: theme.textPrimary }]}>
@@ -441,9 +469,8 @@ export const SetupWizardModal: React.FC<SetupWizardModalProps> = ({
           </ScrollView>
         </Pressable>
       </Pressable>
-    </KeyboardAvoidingView>
-  </Modal>
-);
+    </Modal>
+  );
 };
 
 const styles = StyleSheet.create({
