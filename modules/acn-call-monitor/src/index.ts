@@ -120,8 +120,8 @@ export async function verifyWebhookHandshake(
   return await ACNCallMonitorModule.verifyWebhookHandshake(webhookUrl, authToken ?? null, challenge);
 }
 
-export async function getRecentEvents(limit: number = 50): Promise<CallEventRecord[]> {
-  return await ACNCallMonitorModule.getRecentEvents(limit);
+export async function getRecentEvents(limit: number = 50, offset: number = 0): Promise<CallEventRecord[]> {
+  return await ACNCallMonitorModule.getRecentEvents(limit, offset);
 }
 
 export async function getSyncStatus(): Promise<SyncCounts> {

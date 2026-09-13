@@ -80,12 +80,13 @@ class CallEventDatabase private constructor(context: Context) {
     }
 
     /**
-     * Fetches recent events in reverse chronological order.
+     * Fetches recent events in reverse chronological order with limit and offset.
      */
-    fun getRecentEvents(limit: Int = 50): List<CallEventRecord> {
+    fun getRecentEvents(limit: Int = 50, offset: Int = 0): List<CallEventRecord> {
         lock.withLock {
             val list = mutableListOf<CallEventRecord>()
             val db = dbHelper.readableDatabase
+            val limitClause = if (offset > 0) "$offset, $limit" else limit.toString()
             val cursor = db.query(
                 CallEventDbHelper.TABLE_CALL_EVENTS,
                 null,
@@ -94,7 +95,7 @@ class CallEventDatabase private constructor(context: Context) {
                 null,
                 null,
                 "${CallEventDbHelper.COLUMN_CREATED_AT} DESC",
-                limit.toString()
+                limitClause
             )
             cursor.use {
                 while (it.moveToNext()) {
@@ -252,9 +253,9 @@ class CallEventDatabase private constructor(context: Context) {
 
     /**
      * Automatically prunes SYNCED events based on the retention policy,
-     * and keeps total row count capped at maxRows (default 500).
+     * and keeps total row count capped at maxRows (default 10,000).
      */
-    fun pruneDatabase(retentionPolicy: String = "30_DAYS", maxRows: Int = 500): Int {
+    fun pruneDatabase(retentionPolicy: String = "30_DAYS", maxRows: Int = 10_000): Int {
         lock.withLock {
             val db = dbHelper.writableDatabase
             var deletedCount = 0

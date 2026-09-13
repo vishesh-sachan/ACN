@@ -210,9 +210,9 @@ class ACNCallMonitorModule : Module() {
             syncManager.verifyWebhookChallenge(webhookUrl, authToken, challenge)
         }
 
-        AsyncFunction("getRecentEvents") { limit: Int? ->
+        AsyncFunction("getRecentEvents") { limit: Int?, offset: Int? ->
             val db = CallEventDatabase.getInstance(context)
-            val events = db.getRecentEvents(limit ?: 50)
+            val events = db.getRecentEvents(limit ?: 50, offset ?: 0)
             events.map { it.toMap() }
         }
 

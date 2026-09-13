@@ -391,9 +391,9 @@ export class CallMonitorService {
     }
   }
 
-  static async getRecentEvents(limit: number = 50): Promise<CallEventRecord[]> {
+  static async getRecentEvents(limit: number = 50, offset: number = 0): Promise<CallEventRecord[]> {
     try {
-      return await nativeGetRecentEvents(limit);
+      return await nativeGetRecentEvents(limit, offset);
     } catch {
       return [];
     }

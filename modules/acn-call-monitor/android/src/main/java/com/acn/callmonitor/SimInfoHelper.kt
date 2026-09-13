@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.telecom.TelecomManager
 import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
@@ -63,42 +64,104 @@ object SimInfoHelper {
         }
 
         val subManager = context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as? SubscriptionManager
+        val telecomManager = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
+        val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+
         var matchedInfo: SubscriptionInfo? = null
+        var activeList: List<SubscriptionInfo>? = null
 
         if (subManager != null && hasPhoneState) {
             try {
-                val activeList = subManager.activeSubscriptionInfoList
-                if (!activeList.isNullOrEmpty()) {
-                    // 1. Try to match by phoneAccountId
-                    if (!phoneAccountId.isNullOrBlank()) {
-                        matchedInfo = activeList.find {
-                            it.subscriptionId.toString() == phoneAccountId ||
-                            it.iccId.equals(phoneAccountId, ignoreCase = true) ||
-                            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && it.cardId.toString() == phoneAccountId)
-                        }
-                    }
-
-                    // 2. Try to match by hintSubId
-                    if (matchedInfo == null && hintSubId >= 0) {
-                        matchedInfo = activeList.find { it.subscriptionId == hintSubId }
-                    }
-
-                    // 3. Try to match by hintSlotId
-                    if (matchedInfo == null && hintSlotId >= 0) {
-                        matchedInfo = activeList.find { it.simSlotIndex == hintSlotId }
-                    }
-
-                    // 4. Default to first active SIM (SIM 1)
-                    if (matchedInfo == null) {
-                        matchedInfo = activeList.firstOrNull()
-                    }
-                }
+                activeList = subManager.activeSubscriptionInfoList
             } catch (e: Exception) {
                 // SubscriptionManager query failed
             }
         }
 
-        val slotIndex = matchedInfo?.simSlotIndex ?: if (hintSlotId >= 0) hintSlotId else 0
+        if (!activeList.isNullOrEmpty()) {
+            // 1. Telecom PhoneAccountHandle matching
+            if (!phoneAccountId.isNullOrBlank() && telecomManager != null && hasPhoneState) {
+                try {
+                    val phoneAccounts = telecomManager.callCapablePhoneAccounts
+                    if (!phoneAccounts.isNullOrEmpty()) {
+                        for (handle in phoneAccounts) {
+                            if (handle.id == phoneAccountId) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && telephonyManager != null) {
+                                    try {
+                                        val pinnedTelephony = telephonyManager.createForPhoneAccountHandle(handle)
+                                        val subIdFromHandle = pinnedTelephony?.subscriptionId ?: -1
+                                        if (subIdFromHandle >= 0) {
+                                            matchedInfo = activeList.find { it.subscriptionId == subIdFromHandle }
+                                            if (matchedInfo != null) break
+                                        }
+                                    } catch (e: Exception) {
+                                        // Ignore
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    // Telecom lookup failed
+                }
+            }
+
+            // 2. Direct hintSubId match (e.g. from OEM CallLog column)
+            if (matchedInfo == null && hintSubId >= 0) {
+                matchedInfo = activeList.find { it.subscriptionId == hintSubId }
+            }
+
+            // 3. Hint slot match (from real-time broadcast extras or OEM slot column)
+            if (matchedInfo == null && hintSlotId in 0..1) {
+                matchedInfo = activeList.find { it.simSlotIndex == hintSlotId }
+            }
+
+            // 4. phoneAccountId matching (ICCID, cardId, slot index, subscriptionId)
+            if (matchedInfo == null && !phoneAccountId.isNullOrBlank()) {
+                // Check ICCID
+                matchedInfo = activeList.find {
+                    !it.iccId.isNullOrBlank() && it.iccId.equals(phoneAccountId, ignoreCase = true)
+                }
+
+                // Check cardId (Android 10+)
+                if (matchedInfo == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    matchedInfo = activeList.find { it.cardId.toString() == phoneAccountId }
+                }
+
+                // Check if phoneAccountId is an exact slot string ("0" for slot 0, "1" for slot 1)
+                // If phoneAccountId == "0", it cannot be a subscriptionId (subIds start at 1)
+                if (matchedInfo == null && phoneAccountId == "0") {
+                    matchedInfo = activeList.find { it.simSlotIndex == 0 }
+                }
+
+                // If phoneAccountId == "1", check if we can disambiguate between slot 1 and subId 1
+                if (matchedInfo == null && phoneAccountId == "1") {
+                    if (hintSlotId in 0..1) {
+                        matchedInfo = activeList.find { it.simSlotIndex == hintSlotId }
+                    } else {
+                        val subMatch = activeList.find { it.subscriptionId == 1 }
+                        matchedInfo = subMatch ?: activeList.find { it.simSlotIndex == 1 }
+                    }
+                }
+
+                // Check subscriptionId integer match
+                if (matchedInfo == null) {
+                    val parsedSubId = phoneAccountId.toIntOrNull()
+                    if (parsedSubId != null && parsedSubId > 0) {
+                        matchedInfo = activeList.find { it.subscriptionId == parsedSubId }
+                    }
+                }
+            }
+
+            // 5. Fallback if single active SIM inserted
+            if (matchedInfo == null && activeList.size == 1) {
+                matchedInfo = activeList.first()
+            }
+        }
+
+        // Determine final slotIndex:
+        // Prioritize matchedInfo, then valid hintSlotId (0 or 1), default to 0
+        val slotIndex = matchedInfo?.simSlotIndex ?: if (hintSlotId in 0..1) hintSlotId else 0
         val subId = matchedInfo?.subscriptionId ?: if (hintSubId >= 0) hintSubId else -1
         val carrierName = matchedInfo?.carrierName?.toString()?.takeIf { it.isNotBlank() }
         val displayName = matchedInfo?.displayName?.toString()?.takeIf { it.isNotBlank() } ?: "SIM ${slotIndex + 1}"
@@ -114,7 +177,6 @@ object SimInfoHelper {
                     simNumber = matchedInfo.number
                 }
                 if (simNumber.isNullOrBlank()) {
-                    val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
                     @Suppress("DEPRECATION")
                     simNumber = telephonyManager?.line1Number
                 }

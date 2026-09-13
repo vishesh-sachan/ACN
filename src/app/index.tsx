@@ -111,7 +111,7 @@ export default function HomeScreen() {
         CallMonitorService.getPermissionsStatus(),
         CallMonitorService.getWebhookConfig(),
         CallMonitorService.getSyncStatus(),
-        CallMonitorService.getRecentEvents(60),
+        CallMonitorService.getRecentEvents(20, 0),
         CallMonitorService.isBatteryOptimizationIgnored(),
         SettingsStorage.getMonitoredSim(),
         CallMonitorService.getLicenseStatus(),
@@ -125,25 +125,22 @@ export default function HomeScreen() {
       setMonitoredSim(savedSim);
       setLicenseInfo(license);
 
-      // Filter events based on persistent monitored SIM setting
-      const filteredEvents = events.filter((ev) => {
-        if (savedSim === 'SIM_1' && ev.simSlot === 1) return false;
-        if (savedSim === 'SIM_2' && ev.simSlot !== 1) return false;
-        return true;
-      });
+      setRecentEvents(events);
 
-      setRecentEvents(filteredEvents);
-
-      // Recompute sync counts for monitored SIM calls
-      const pending = filteredEvents.filter((e) => e.syncStatus === 'PENDING').length;
-      const synced = filteredEvents.filter((e) => e.syncStatus === 'SYNCED').length;
-      const failed = filteredEvents.filter((e) => e.syncStatus === 'FAILED').length;
-      setSyncCounts({
-        pending,
-        synced,
-        failed,
-        total: filteredEvents.length,
-      });
+      // Use true aggregate counts from SQLite database
+      if (counts && typeof counts.pending === 'number') {
+        setSyncCounts(counts);
+      } else {
+        const pending = events.filter((e) => e.syncStatus === 'PENDING').length;
+        const synced = events.filter((e) => e.syncStatus === 'SYNCED').length;
+        const failed = events.filter((e) => e.syncStatus === 'FAILED').length;
+        setSyncCounts({
+          pending,
+          synced,
+          failed,
+          total: events.length,
+        });
+      }
     } catch (e) {
       console.warn('Error loading ACN status:', e);
     } finally {
@@ -169,7 +166,10 @@ export default function HomeScreen() {
       loadData();
     });
 
-    const syncSub = CallMonitorService.onSyncStatusChanged(() => {
+    const syncSub = CallMonitorService.onSyncStatusChanged((newCounts) => {
+      if (newCounts && typeof newCounts.pending === 'number') {
+        setSyncCounts(newCounts);
+      }
       loadData();
     });
 
@@ -358,6 +358,7 @@ export default function HomeScreen() {
         {/* Grouped Live Call Activity Feed */}
         <CallEventList
           events={recentEvents}
+          totalCount={syncCounts.total}
           isLoading={isLoading}
           onRefresh={loadData}
           onClearHistory={handleClearHistory}

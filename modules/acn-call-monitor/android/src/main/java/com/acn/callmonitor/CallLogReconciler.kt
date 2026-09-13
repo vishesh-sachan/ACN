@@ -74,6 +74,8 @@ class CallLogReconciler(private val context: Context) {
         var durationSeconds = session.calculateDurationSeconds()
         var timestampEpoch = session.startedAt
         var matchedPhoneAccountId: String? = null
+        var matchedSlotId: Int = -1
+        var matchedSubId: Int = -1
         var matchedCallId: Long = -1L
 
         try {
@@ -88,13 +90,23 @@ class CallLogReconciler(private val context: Context) {
 
             // Look up to 20 most recent entries in descending order
             val sortOrder = "${CallLog.Calls.DATE} DESC"
-            val cursor: Cursor? = context.contentResolver.query(
-                CallLog.Calls.CONTENT_URI,
-                projection,
-                null,
-                null,
-                sortOrder
-            )
+            val cursor: Cursor? = try {
+                context.contentResolver.query(
+                    CallLog.Calls.CONTENT_URI,
+                    null,
+                    null,
+                    null,
+                    sortOrder
+                )
+            } catch (e: Exception) {
+                context.contentResolver.query(
+                    CallLog.Calls.CONTENT_URI,
+                    projection,
+                    null,
+                    null,
+                    sortOrder
+                )
+            }
 
             cursor?.use {
                 var count = 0
@@ -107,6 +119,33 @@ class CallLogReconciler(private val context: Context) {
                     val type = it.getInt(it.getColumnIndexOrThrow(CallLog.Calls.TYPE))
                     val phoneAccountIdx = it.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
                     val phoneAccountId = if (phoneAccountIdx >= 0) it.getString(phoneAccountIdx) else null
+
+                    // Extract OEM SIM/subscription columns
+                    var detectedSubId = -1
+                    val subIdCols = arrayOf("subscription_id", "sub_id", "sim_id", "simid", "subscription")
+                    for (col in subIdCols) {
+                        val idx = it.getColumnIndex(col)
+                        if (idx >= 0 && !it.isNull(idx)) {
+                            val v = try { it.getInt(idx) } catch (_: Exception) { -1 }
+                            if (v >= 0) {
+                                detectedSubId = v
+                                break
+                            }
+                        }
+                    }
+
+                    var detectedSlotId = -1
+                    val slotCols = arrayOf("sim_slot", "slot_id", "sim_index", "slot_index", "sim_order")
+                    for (col in slotCols) {
+                        val idx = it.getColumnIndex(col)
+                        if (idx >= 0 && !it.isNull(idx)) {
+                            val v = try { it.getInt(idx) } catch (_: Exception) { -1 }
+                            if (v in 0..1) {
+                                detectedSlotId = v
+                                break
+                            }
+                        }
+                    }
 
                     if (processedCallLogIds.contains(callId)) {
                         continue
@@ -142,6 +181,8 @@ class CallLogReconciler(private val context: Context) {
                         durationSeconds = duration
                         timestampEpoch = callStartDate
                         matchedPhoneAccountId = phoneAccountId
+                        matchedSlotId = detectedSlotId
+                        matchedSubId = detectedSubId
 
                         when (type) {
                             CallLog.Calls.INCOMING_TYPE -> {
@@ -190,6 +231,7 @@ class CallLogReconciler(private val context: Context) {
 
         if (logMatched && matchedCallId != -1L) {
             markCallLogIdProcessed(matchedCallId)
+            val effectiveSlot = if (matchedSlotId >= 0) matchedSlotId else session.simSlot
             emitCallEvent(
                 eventType = eventType,
                 direction = direction,
@@ -197,7 +239,8 @@ class CallLogReconciler(private val context: Context) {
                 durationSeconds = durationSeconds,
                 timestampEpoch = timestampEpoch,
                 matchedPhoneAccountId = matchedPhoneAccountId,
-                hintSlot = session.simSlot
+                hintSlot = effectiveSlot,
+                hintSubId = matchedSubId
             )
             return@withContext true
         }
@@ -225,7 +268,8 @@ class CallLogReconciler(private val context: Context) {
             durationSeconds = durationSeconds,
             timestampEpoch = session.startedAt,
             matchedPhoneAccountId = null,
-            hintSlot = session.simSlot
+            hintSlot = session.simSlot,
+            hintSubId = -1
         )
     }
 
@@ -236,18 +280,11 @@ class CallLogReconciler(private val context: Context) {
         durationSeconds: Int,
         timestampEpoch: Long,
         matchedPhoneAccountId: String?,
-        hintSlot: Int
+        hintSlot: Int,
+        hintSubId: Int = -1
     ) = withContext(Dispatchers.IO) {
         // If monitoring is disabled (paused) or license is inactive, discard event completely
         if (!prefs.isMonitoringEnabled || !LicenseManager.isLicenseActive(context)) {
-            return@withContext
-        }
-
-        val normalizedNumber = PhoneNumberNormalizer.normalize(rawNumber)
-        val isoTimestamp = CallEvent.formatIso8601(timestampEpoch)
-
-        // Deduplication: Do not re-insert identical events within a 4-second window
-        if (db.hasRecentEvent(normalizedNumber, 4_000L)) {
             return@withContext
         }
 
@@ -255,6 +292,7 @@ class CallLogReconciler(private val context: Context) {
         val simDetails = SimInfoHelper.resolveSimDetails(
             context = context,
             hintSlotId = hintSlot,
+            hintSubId = hintSubId,
             phoneAccountId = matchedPhoneAccountId
         )
 
@@ -265,6 +303,14 @@ class CallLogReconciler(private val context: Context) {
         if (monitoredSimSetting == "SIM_1" && simDetails.slotIndex != 0) {
             return@withContext
         } else if (monitoredSimSetting == "SIM_2" && simDetails.slotIndex != 1) {
+            return@withContext
+        }
+
+        val normalizedNumber = PhoneNumberNormalizer.normalize(rawNumber)
+        val isoTimestamp = CallEvent.formatIso8601(timestampEpoch)
+
+        // Deduplication: Do not re-insert identical events within a 4-second window
+        if (!normalizedNumber.isNullOrBlank() && normalizedNumber != "UNKNOWN" && db.hasRecentEvent(normalizedNumber, 4_000L)) {
             return@withContext
         }
 

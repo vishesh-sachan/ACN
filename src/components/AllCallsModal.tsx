@@ -1,6 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Modal,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -13,28 +16,33 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/context/ThemeContext';
 import { BrandTheme } from '@/constants/theme';
+import { CallMonitorService } from '@/services/callMonitorService';
 import { CallEventItem } from './CallEventItem';
 import { CallEventDetailModal } from './CallEventDetailModal';
 import type { CallEventRecord } from 'acn-call-monitor';
 
 interface AllCallsModalProps {
   visible: boolean;
-  events: CallEventRecord[];
-  isLoading: boolean;
+  events?: CallEventRecord[];
+  totalCount?: number;
+  isLoading?: boolean;
   onClose: () => void;
-  onRefresh: () => void;
+  onRefresh?: () => void;
   onClearHistory: () => void;
   onResendEvent?: (event: CallEventRecord) => Promise<boolean>;
 }
 
 type FilterCategory = 'ALL' | 'INCOMING' | 'MISSED' | 'OUTGOING' | 'PENDING';
 
+const PAGE_SIZE = 50;
+
 export const AllCallsModal: React.FC<AllCallsModalProps> = ({
   visible,
-  events,
-  isLoading,
+  events: initialEvents = [],
+  totalCount,
+  isLoading: isParentLoading = false,
   onClose,
-  onRefresh,
+  onRefresh: onParentRefresh,
   onClearHistory,
   onResendEvent,
 }) => {
@@ -44,8 +52,73 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEvent, setSelectedEvent] = useState<CallEventRecord | null>(null);
 
+  // Pagination state
+  const [allEvents, setAllEvents] = useState<CallEventRecord[]>(initialEvents);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const loadInitialPage = useCallback(async () => {
+    try {
+      const firstBatch = await CallMonitorService.getRecentEvents(PAGE_SIZE, 0);
+      setAllEvents(firstBatch);
+      setHasMore(firstBatch.length >= PAGE_SIZE);
+    } catch (e) {
+      console.warn('Failed to load initial calls batch:', e);
+      if (initialEvents.length > 0) {
+        setAllEvents(initialEvents);
+      }
+    }
+  }, [initialEvents]);
+
+  useEffect(() => {
+    if (visible) {
+      loadInitialPage();
+    }
+  }, [visible, loadInitialPage]);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      await loadInitialPage();
+      onParentRefresh?.();
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  const handleLoadMore = async () => {
+    if (isLoadingMore || !hasMore) return;
+    setIsLoadingMore(true);
+    try {
+      const nextBatch = await CallMonitorService.getRecentEvents(PAGE_SIZE, allEvents.length);
+      if (nextBatch.length < PAGE_SIZE) {
+        setHasMore(false);
+      }
+      if (nextBatch.length > 0) {
+        setAllEvents((prev) => {
+          const existingIds = new Set(prev.map((e) => e.eventId));
+          const newUnique = nextBatch.filter((e) => !existingIds.has(e.eventId));
+          return [...prev, ...newUnique];
+        });
+      }
+    } catch (e) {
+      console.warn('Failed to load more call records:', e);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
+
+  const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+    const isCloseToBottom = layoutMeasurement.height + contentOffset.y >= contentSize.height - 120;
+    if (isCloseToBottom && hasMore && !isLoadingMore) {
+      handleLoadMore();
+    }
+  };
+
   const filteredEvents = useMemo(() => {
-    return events.filter((ev) => {
+    return allEvents.filter((ev) => {
       // 1. Search Query
       if (searchQuery.trim().length > 0) {
         const q = searchQuery.trim().toLowerCase();
@@ -69,7 +142,7 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
           return true;
       }
     });
-  }, [events, searchQuery, filter]);
+  }, [allEvents, searchQuery, filter]);
 
   // Group events by TODAY, YESTERDAY, EARLIER
   const groupedEvents = useMemo(() => {
@@ -136,11 +209,13 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
               Call History
             </Text>
             <Text style={[styles.headerSubtitle, { color: theme.textMuted }]}>
-              {filteredEvents.length} recorded events
+              {totalCount !== undefined
+                ? `Showing ${filteredEvents.length} of ${totalCount} recorded events`
+                : `${filteredEvents.length} recorded events`}
             </Text>
           </View>
 
-          {events.length > 0 ? (
+          {allEvents.length > 0 ? (
             <TouchableOpacity
               style={[styles.clearBtn, { backgroundColor: theme.status.dangerBg }]}
               onPress={onClearHistory}>
@@ -220,10 +295,12 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
             <ScrollView
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingBottom: 32 }}
+              onScroll={handleScroll}
+              scrollEventThrottle={16}
               refreshControl={
                 <RefreshControl
-                  refreshing={isLoading}
-                  onRefresh={onRefresh}
+                  refreshing={isRefreshing || isParentLoading}
+                  onRefresh={handleRefresh}
                   tintColor={theme.mint}
                   colors={[theme.mint]}
                 />
@@ -242,6 +319,35 @@ export const AllCallsModal: React.FC<AllCallsModalProps> = ({
                   ))}
                 </View>
               ))}
+
+              {/* Infinite Scroll / Load More Footer */}
+              {isLoadingMore ? (
+                <View style={{ paddingVertical: 18, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+                  <ActivityIndicator size="small" color={theme.mint} />
+                  <Text style={{ fontSize: 12, color: theme.textMuted }}>Loading older calls...</Text>
+                </View>
+              ) : hasMore && allEvents.length >= PAGE_SIZE ? (
+                <TouchableOpacity
+                  onPress={handleLoadMore}
+                  style={{
+                    marginVertical: 14,
+                    marginHorizontal: 20,
+                    paddingVertical: 11,
+                    borderRadius: BrandTheme.radius.md,
+                    backgroundColor: theme.surfaceSubdued,
+                    alignItems: 'center',
+                    borderWidth: 1,
+                    borderColor: theme.border,
+                  }}>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: theme.textPrimary }}>
+                    Load More History
+                  </Text>
+                </TouchableOpacity>
+              ) : allEvents.length > 0 ? (
+                <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+                  <Text style={{ fontSize: 11, color: theme.textMuted }}>All recorded calls loaded</Text>
+                </View>
+              ) : null}
             </ScrollView>
           )}
         </View>

@@ -17,6 +17,7 @@ import type { CallEventRecord } from 'acn-call-monitor';
 
 interface CallEventListProps {
   events: CallEventRecord[];
+  totalCount?: number;
   isLoading: boolean;
   onRefresh: () => void;
   onClearHistory: () => void;
@@ -25,6 +26,7 @@ interface CallEventListProps {
 
 export const CallEventList: React.FC<CallEventListProps> = ({
   events,
+  totalCount,
   isLoading,
   onRefresh,
   onClearHistory,
@@ -53,7 +55,7 @@ export const CallEventList: React.FC<CallEventListProps> = ({
               { backgroundColor: theme.surfaceSubdued },
             ]}>
             <Text style={[styles.countPillText, { color: theme.textMuted }]}>
-              {events.length}
+              {totalCount ?? events.length}
             </Text>
           </View>
         </View>
@@ -113,6 +115,7 @@ export const CallEventList: React.FC<CallEventListProps> = ({
       <AllCallsModal
         visible={showAllCallsModal}
         events={events}
+        totalCount={totalCount}
         isLoading={isLoading}
         onClose={() => setShowAllCallsModal(false)}
         onRefresh={onRefresh}

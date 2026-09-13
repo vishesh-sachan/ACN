@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -157,27 +158,48 @@ class WebhookSyncManager private constructor(private val context: Context) {
     }
 
     /**
-     * Synchronously processes pending/failed queue.
+     * Synchronously processes pending/failed queue, draining all records in batches of 50.
      */
     suspend fun processQueue(): Boolean = withContext(Dispatchers.IO) {
-        val pendingEvents = db.getPendingAndFailedEvents(50)
-        if (pendingEvents.isEmpty()) {
-            return@withContext true
-        }
-
         var allSucceeded = true
-        for (record in pendingEvents) {
-            try {
-                val json = JSONObject(record.payloadJson)
-                val event = CallEvent.fromJsonObject(json)
-                val success = syncEvent(event)
-                if (!success) {
+        val batchSize = 50
+
+        while (isActive) {
+            if (!isNetworkAvailable() || !prefs.isWebhookEnabled || !prefs.isMonitoringEnabled) {
+                return@withContext false
+            }
+
+            val pendingEvents = db.getPendingAndFailedEvents(batchSize)
+            if (pendingEvents.isEmpty()) {
+                break
+            }
+
+            var batchFailures = 0
+            for (record in pendingEvents) {
+                if (!isActive) break
+                try {
+                    val json = JSONObject(record.payloadJson)
+                    val event = CallEvent.fromJsonObject(json)
+                    val success = syncEvent(event)
+                    if (!success) {
+                        allSucceeded = false
+                        batchFailures++
+                        if (!isNetworkAvailable()) {
+                            return@withContext false
+                        }
+                    }
+                    delay(250L) // Pacing delay during queue processing
+                } catch (e: Exception) {
+                    db.updateSyncStatus(record.eventId, "FAILED", "Malformed payload: ${e.message}")
                     allSucceeded = false
+                    batchFailures++
                 }
-                delay(250L) // Pacing delay during queue processing
-            } catch (e: Exception) {
-                db.updateSyncStatus(record.eventId, "FAILED", "Malformed payload: ${e.message}")
-                allSucceeded = false
+            }
+
+            // Circuit breaker: If every item in this batch failed, break to avoid an infinite loop
+            // and let WorkManager retry later with exponential backoff.
+            if (batchFailures == pendingEvents.size) {
+                break
             }
         }
         allSucceeded
