@@ -161,7 +161,7 @@ export default function SettingsScreen() {
         setUpdateInfo(update);
         setShowUpdateModal(true);
       } else {
-        setActionMessage('ACN is up to date (v1.0.0)');
+        setActionMessage(`ACN is up to date (v${UpdateService.getCurrentVersion()})`);
         setTimeout(() => setActionMessage(null), 3000);
       }
     } catch {
@@ -777,7 +777,9 @@ export default function SettingsScreen() {
                   <Text style={[styles.label, { color: theme.textPrimary }]}>Application</Text>
                   <Text style={[styles.subLabel, { color: theme.textMuted }]}>ACN Gateway</Text>
                 </View>
-                <Text style={[styles.metaVal, { color: theme.textSecondary }]}>v1.0.0</Text>
+                <Text style={[styles.metaVal, { color: theme.textSecondary }]}>
+                  v{UpdateService.getCurrentVersion()}
+                </Text>
               </View>
 
               <View style={[styles.row, { borderBottomColor: theme.borderSubtle }]}>
@@ -834,7 +836,7 @@ export default function SettingsScreen() {
             {/* Footer */}
             <View style={styles.footer}>
               <Text style={[styles.footerText, { color: theme.textMuted }]}>
-                ACN Telemetry Engine • v1.0.0
+                ACN Telemetry Engine • v{UpdateService.getCurrentVersion()}
               </Text>
               <Text style={[styles.footerSubText, { color: theme.textMuted }]}>
                 Zero-Audio Telemetry • Metadata Webhook Gateway

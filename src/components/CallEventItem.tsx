@@ -13,7 +13,10 @@ interface CallEventItemProps {
 export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) => {
   const { theme } = useAppTheme();
 
-  const isSim2 = event.simSlot === 1;
+  const isSim2 =
+    event.simSlot === 1 ||
+    event.simDisplayName?.toLowerCase().includes('sim 2') ||
+    event.simDisplayName?.toLowerCase().includes('sim2');
   const isMissed =
     event.eventType === 'incoming_missed' || event.eventType === 'incoming_rejected';
   const isOutbound = event.direction === 'outbound';
@@ -86,7 +89,11 @@ export const CallEventItem: React.FC<CallEventItemProps> = ({ event, onPress }) 
                 styles.simPillText,
                 { color: isSim2 ? theme.sim.sim2 : theme.sim.sim1 },
               ]}>
-              {isSim2 ? 'SIM 2' : 'SIM 1'}
+              {event.simDisplayName && event.simDisplayName !== 'SIM 1' && event.simDisplayName !== 'SIM 2'
+                ? event.simDisplayName
+                : isSim2
+                ? 'SIM 2'
+                : 'SIM 1'}
             </Text>
           </View>
         </View>

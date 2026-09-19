@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import org.json.JSONObject
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -40,6 +41,7 @@ class CallEventDatabase private constructor(context: Context) {
                     put(CallEventDbHelper.COLUMN_PHONE_NUMBER, event.phoneNumber)
                     put(CallEventDbHelper.COLUMN_TIMESTAMP, event.timestamp)
                     put(CallEventDbHelper.COLUMN_DURATION_SECONDS, event.durationSeconds)
+                    put(CallEventDbHelper.COLUMN_SIM_SLOT, event.simSlot)
                     put(CallEventDbHelper.COLUMN_SOURCE, event.source)
                     put(CallEventDbHelper.COLUMN_CREATED_AT, System.currentTimeMillis())
                     put(CallEventDbHelper.COLUMN_SYNC_STATUS, initialSyncStatus)
@@ -322,21 +324,64 @@ class CallEventDatabase private constructor(context: Context) {
     }
 
     private fun cursorToRecord(cursor: Cursor): CallEventRecord {
+        val payloadJson = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_PAYLOAD_JSON))
+        var simSlot = 0
+        var simCarrier: String? = null
+        var simDisplayName: String? = null
+        var monitoredPhoneNumber: String? = null
+        var remotePhoneNumber: String? = null
+
+        // 1. Direct database column check if present
+        val simSlotIdx = cursor.getColumnIndex(CallEventDbHelper.COLUMN_SIM_SLOT)
+        if (simSlotIdx >= 0 && !cursor.isNull(simSlotIdx)) {
+            simSlot = cursor.getInt(simSlotIdx)
+        }
+
+        // 2. Parse payloadJson for exact stored SIM metadata & backward compatibility
+        if (!payloadJson.isNullOrBlank()) {
+            try {
+                val json = JSONObject(payloadJson)
+                if (json.has("simSlot")) {
+                    simSlot = json.optInt("simSlot", simSlot)
+                }
+                simCarrier = if (json.isNull("simCarrier")) null else json.optString("simCarrier").takeIf { it.isNotBlank() }
+                simDisplayName = if (json.isNull("simDisplayName")) null else json.optString("simDisplayName").takeIf { it.isNotBlank() }
+                monitoredPhoneNumber = if (json.isNull("monitoredPhoneNumber")) null else json.optString("monitoredPhoneNumber").takeIf { it.isNotBlank() }
+                remotePhoneNumber = if (json.isNull("remotePhoneNumber")) null else json.optString("remotePhoneNumber").takeIf { it.isNotBlank() }
+            } catch (e: Exception) {
+                // Non-fatal json parse
+            }
+        }
+
+        if (simDisplayName.isNullOrBlank()) {
+            simDisplayName = "SIM ${simSlot + 1}"
+        }
+
+        val phoneNumber = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_PHONE_NUMBER))
+        if (remotePhoneNumber.isNullOrBlank()) {
+            remotePhoneNumber = phoneNumber
+        }
+
         return CallEventRecord(
             id = cursor.getLong(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_ID)),
             eventId = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_EVENT_ID)),
             eventType = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_EVENT_TYPE)),
             direction = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_DIRECTION)),
-            phoneNumber = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_PHONE_NUMBER)),
+            phoneNumber = phoneNumber,
+            remotePhoneNumber = remotePhoneNumber,
+            monitoredPhoneNumber = monitoredPhoneNumber,
             timestamp = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_TIMESTAMP)),
             durationSeconds = cursor.getInt(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_DURATION_SECONDS)),
+            simSlot = simSlot,
+            simCarrier = simCarrier,
+            simDisplayName = simDisplayName,
             source = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_SOURCE)),
             createdAt = cursor.getLong(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_CREATED_AT)),
             syncStatus = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_SYNC_STATUS)),
             retryCount = cursor.getInt(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_RETRY_COUNT)),
             lastAttemptAt = if (cursor.isNull(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_LAST_ATTEMPT_AT))) null else cursor.getLong(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_LAST_ATTEMPT_AT)),
             errorMessage = if (cursor.isNull(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_ERROR_MESSAGE))) null else cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_ERROR_MESSAGE)),
-            payloadJson = cursor.getString(cursor.getColumnIndexOrThrow(CallEventDbHelper.COLUMN_PAYLOAD_JSON))
+            payloadJson = payloadJson
         )
     }
 }

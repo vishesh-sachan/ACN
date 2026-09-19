@@ -85,7 +85,11 @@ object SimInfoHelper {
                     val phoneAccounts = telecomManager.callCapablePhoneAccounts
                     if (!phoneAccounts.isNullOrEmpty()) {
                         for (handle in phoneAccounts) {
-                            if (handle.id == phoneAccountId) {
+                            val handleMatches = handle.id == phoneAccountId ||
+                                    handle.id.equals(phoneAccountId, ignoreCase = true) ||
+                                    phoneAccountId.contains(handle.id) ||
+                                    handle.id.contains(phoneAccountId)
+                            if (handleMatches) {
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && telephonyManager != null) {
                                     try {
                                         val pinnedTelephony = telephonyManager.createForPhoneAccountHandle(handle)
@@ -97,6 +101,27 @@ object SimInfoHelper {
                                     } catch (e: Exception) {
                                         // Ignore
                                     }
+                                }
+
+                                try {
+                                    val account = telecomManager.getPhoneAccount(handle)
+                                    val subIdExtra = account?.extras?.getInt("android.telephony.extra.SUBSCRIPTION_INDEX", -1) ?: -1
+                                    if (subIdExtra >= 0) {
+                                        matchedInfo = activeList.find { it.subscriptionId == subIdExtra }
+                                        if (matchedInfo != null) break
+                                    }
+                                    val label = account?.label?.toString()
+                                    if (!label.isNullOrBlank()) {
+                                        if (label.contains("2") || label.contains("SIM 2", ignoreCase = true)) {
+                                            matchedInfo = activeList.find { it.simSlotIndex == 1 }
+                                            if (matchedInfo != null) break
+                                        } else if (label.contains("1") || label.contains("SIM 1", ignoreCase = true)) {
+                                            matchedInfo = activeList.find { it.simSlotIndex == 0 }
+                                            if (matchedInfo != null) break
+                                        }
+                                    }
+                                } catch (e: Exception) {
+                                    // Ignore
                                 }
                             }
                         }
@@ -128,10 +153,13 @@ object SimInfoHelper {
                     matchedInfo = activeList.find { it.cardId.toString() == phoneAccountId }
                 }
 
-                // Check if phoneAccountId is an exact slot string ("0" for slot 0, "1" for slot 1)
-                // If phoneAccountId == "0", it cannot be a subscriptionId (subIds start at 1)
+                // Check if phoneAccountId is an exact slot string ("0" for slot 0, "1" for slot 1, "2" for slot 1)
                 if (matchedInfo == null && phoneAccountId == "0") {
                     matchedInfo = activeList.find { it.simSlotIndex == 0 }
+                }
+
+                if (matchedInfo == null && phoneAccountId == "2") {
+                    matchedInfo = activeList.find { it.simSlotIndex == 1 } ?: activeList.find { it.subscriptionId == 2 }
                 }
 
                 // If phoneAccountId == "1", check if we can disambiguate between slot 1 and subId 1
@@ -139,8 +167,8 @@ object SimInfoHelper {
                     if (hintSlotId in 0..1) {
                         matchedInfo = activeList.find { it.simSlotIndex == hintSlotId }
                     } else {
-                        val subMatch = activeList.find { it.subscriptionId == 1 }
-                        matchedInfo = subMatch ?: activeList.find { it.simSlotIndex == 1 }
+                        // In dual-SIM phones where "0" is SIM 1 and "1" is SIM 2, map "1" to slot 1
+                        matchedInfo = activeList.find { it.simSlotIndex == 1 } ?: activeList.find { it.subscriptionId == 1 }
                     }
                 }
 

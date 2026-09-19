@@ -1,7 +1,8 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import type { AppUpdateInfo } from 'acn-call-monitor';
 
-const CURRENT_VERSION = '1.0.0';
+const CURRENT_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 const DEFAULT_UPDATE_SERVER = 'https://acn.nytkode.com';
 
 export class UpdateService {

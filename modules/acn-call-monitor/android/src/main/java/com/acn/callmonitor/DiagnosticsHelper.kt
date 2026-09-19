@@ -65,8 +65,20 @@ object DiagnosticsHelper {
         val isNetworkConnected = checkNetworkConnected(appContext)
         val syncCounts = db.getSyncCounts()
 
+        val appVersion = try {
+            val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                appContext.packageManager.getPackageInfo(appContext.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                appContext.packageManager.getPackageInfo(appContext.packageName, 0)
+            }
+            packageInfo.versionName ?: "1.0.0"
+        } catch (e: Exception) {
+            "1.0.0"
+        }
+
         return mapOf(
-            "appVersion" to "1.0.0",
+            "appVersion" to appVersion,
             "androidVersion" to Build.VERSION.RELEASE,
             "sdkInt" to Build.VERSION.SDK_INT,
             "manufacturer" to Build.MANUFACTURER,

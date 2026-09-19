@@ -108,6 +108,7 @@ class CallLogReconciler(private val context: Context) {
                 )
             }
 
+            var seenZeroAccountId = false
             cursor?.use {
                 var count = 0
                 while (it.moveToNext() && count < 20) {
@@ -119,6 +120,10 @@ class CallLogReconciler(private val context: Context) {
                     val type = it.getInt(it.getColumnIndexOrThrow(CallLog.Calls.TYPE))
                     val phoneAccountIdx = it.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
                     val phoneAccountId = if (phoneAccountIdx >= 0) it.getString(phoneAccountIdx) else null
+
+                    if (phoneAccountId == "0") {
+                        seenZeroAccountId = true
+                    }
 
                     // Extract OEM SIM/subscription columns
                     var detectedSubId = -1
@@ -183,6 +188,21 @@ class CallLogReconciler(private val context: Context) {
                         matchedPhoneAccountId = phoneAccountId
                         matchedSlotId = detectedSlotId
                         matchedSubId = detectedSubId
+
+                        // Disambiguate slot if OEM column was absent
+                        if (matchedSlotId < 0 && !phoneAccountId.isNullOrBlank()) {
+                            if (phoneAccountId == "0") {
+                                matchedSlotId = 0
+                            } else if (phoneAccountId == "2") {
+                                matchedSlotId = 1
+                            } else if (phoneAccountId == "1") {
+                                if (seenZeroAccountId || session.simSlot == 1) {
+                                    matchedSlotId = 1
+                                } else if (session.simSlot == 0) {
+                                    matchedSlotId = 0
+                                }
+                            }
+                        }
 
                         when (type) {
                             CallLog.Calls.INCOMING_TYPE -> {

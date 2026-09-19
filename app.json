@@ -2,13 +2,14 @@
   "expo": {
     "name": "ACN",
     "slug": "acn",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "acn",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.acn.callmonitor",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#07090E",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

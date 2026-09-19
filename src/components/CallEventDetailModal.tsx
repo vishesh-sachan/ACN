@@ -35,7 +35,27 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
 
   if (!event) return null;
 
-  const isSim2 = event.simSlot === 1;
+  let parsedPayload: any = null;
+  try {
+    if (event.payloadJson) {
+      parsedPayload = JSON.parse(event.payloadJson);
+    }
+  } catch {
+    // fallback
+  }
+
+  const isSim2 =
+    event.simSlot === 1 ||
+    parsedPayload?.simSlot === 1 ||
+    event.simDisplayName?.toLowerCase().includes('sim 2') ||
+    parsedPayload?.simDisplayName?.toLowerCase().includes('sim 2') ||
+    event.simDisplayName?.toLowerCase().includes('sim2') ||
+    parsedPayload?.simDisplayName?.toLowerCase().includes('sim2');
+
+  const simLabel =
+    (event.simDisplayName && event.simDisplayName !== 'SIM 1' && event.simDisplayName !== 'SIM 2' ? event.simDisplayName : null) ||
+    (parsedPayload?.simDisplayName && parsedPayload.simDisplayName !== 'SIM 1' && parsedPayload.simDisplayName !== 'SIM 2' ? parsedPayload.simDisplayName : null) ||
+    (isSim2 ? 'SIM 2' : 'SIM 1');
 
   const handleResend = async () => {
     if (!onResend) return;
@@ -57,15 +77,6 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
     setTimeout(() => setCopied(false), 2500);
   };
 
-  let parsedPayload: any = null;
-  try {
-    if (event.payloadJson) {
-      parsedPayload = JSON.parse(event.payloadJson);
-    }
-  } catch {
-    // fallback
-  }
-
   const payloadObj = parsedPayload || {
     eventId: event.eventId,
     eventType: event.eventType,
@@ -73,9 +84,9 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
     remotePhoneNumber: event.phoneNumber,
     phoneNumber: event.phoneNumber,
     monitoredPhoneNumber: null,
-    simSlot: event.simSlot,
+    simSlot: isSim2 ? 1 : 0,
     simCarrier: null,
-    simDisplayName: isSim2 ? 'SIM 2' : 'SIM 1',
+    simDisplayName: simLabel,
     timestamp: event.timestamp,
     durationSeconds: event.durationSeconds,
     source: event.source,
@@ -128,7 +139,7 @@ export const CallEventDetailModal: React.FC<CallEventDetailModalProps> = ({
                       styles.simTagText,
                       { color: isSim2 ? theme.sim.sim2 : theme.sim.sim1 },
                     ]}>
-                    {isSim2 ? 'SIM 2' : 'SIM 1'}
+                    {simLabel}
                   </Text>
                 </View>
                 <Text style={[styles.heroDetails, { color: theme.textSecondary }]}>

@@ -28,6 +28,20 @@ object LicenseManager {
 
     private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
+    fun getAppVersion(context: Context): String {
+        return try {
+            val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }
+            packageInfo.versionName ?: "1.0.0"
+        } catch (e: Exception) {
+            "1.0.0"
+        }
+    }
+
     /**
      * Checks whether the current license is valid for active background monitoring.
      */
@@ -72,7 +86,7 @@ object LicenseManager {
             put("deviceModel", Build.MODEL)
             put("manufacturer", Build.MANUFACTURER)
             put("androidVersion", Build.VERSION.RELEASE)
-            put("appVersion", "1.0.0")
+            put("appVersion", getAppVersion(context))
         }
 
         try {
@@ -153,7 +167,7 @@ object LicenseManager {
         val payload = JSONObject().apply {
             put("licenseKey", key)
             put("deviceId", prefs.deviceId)
-            put("appVersion", "1.0.0")
+            put("appVersion", getAppVersion(context))
             put("androidVersion", Build.VERSION.RELEASE)
         }
 
