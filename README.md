@@ -328,7 +328,7 @@ Route::post('/webhook/calls', function (Request $request) {
 
 ### 1. Clone & Install Dependencies
 ```bash
-git clone https://github.com/vishesh-org/acn.git
+git clone https://github.com/vishesh-sachan/ACN.git
 cd acn
 npm install
 ```
